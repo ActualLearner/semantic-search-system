@@ -32,5 +32,5 @@
 
 ## Order of work
 1. **Label first, blind to systems.** Read each query and search the corpus by hand. Use several wordings, including synonyms that are not in the query, so the labels are not biased toward keyword matches. Fix and commit the labels **before** seeing any TF-IDF or semantic-search output.
-2. **One documented pooling pass.** After the labels are committed, collect the top 5 sections from **both** systems for every query and judge any unjudged ones with the same rule. Log each change in `data/notes/pooling.md`: query id, section id, which system surfaced it, the new label, and a one-line reason. A label found to be clearly wrong may be corrected in the same log. No other changes after system output has been seen.
+2. **One documented pooling pass.** After the labels are frozen (snapshot: `data/notes/labels_before_pooling.jsonl`), collect the top 5 sections from **both** systems for every query and judge any unjudged ones with the same rule. Log each change in `data/notes/pooling_log.md`: query id, section id, which system surfaced it, the new label, and a one-line reason. A label found to be clearly wrong may be corrected in the same log. No other changes after system output has been seen.
 3. Drops (for any reason, including the article-length filter) go in `queries_dropped.jsonl` with the reason.
