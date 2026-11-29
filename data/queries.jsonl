@@ -1,24 +1,24 @@
-{"id": "q01", "query": "cash withdrawal limit for individuals", "type": "exact", "relevant": []}
-{"id": "q02", "query": "FXD/01/2024 retention of export earnings", "type": "exact", "relevant": []}
-{"id": "q03", "query": "large exposure limit of a bank", "type": "exact", "relevant": []}
-{"id": "q04", "query": "related party transaction board approval", "type": "exact", "relevant": []}
-{"id": "q05", "query": "net open position limit", "type": "exact", "relevant": []}
-{"id": "q06", "query": "minimum interest rate on saving deposits", "type": "exact", "relevant": []}
-{"id": "q07", "query": "foreign currency account for non-resident Ethiopians", "type": "exact", "relevant": []}
-{"id": "q08", "query": "how much money can i take out of the bank in one day", "type": "paraphrase", "relevant": []}
-{"id": "q09", "query": "my company exports coffee, how much of the dollars do we get to keep", "type": "paraphrase", "relevant": []}
-{"id": "q10", "query": "can a bank give a big loan to one of its own board members", "type": "paraphrase", "relevant": []}
-{"id": "q11", "query": "is there a max on how much a bank can lend to one company", "type": "paraphrase", "relevant": []}
-{"id": "q12", "query": "whats the lowest interest the bank has to pay on my savings", "type": "paraphrase", "relevant": []}
-{"id": "q13", "query": "how much foreign cash can i carry when i fly out of ethiopia", "type": "paraphrase", "relevant": []}
-{"id": "q14", "query": "my brother lives in the US, can he open a dollar account here", "type": "paraphrase", "relevant": []}
-{"id": "q15", "query": "can i buy dollars from the bank to pay school fees abroad", "type": "paraphrase", "relevant": []}
-{"id": "q16", "query": "exposure limits", "type": "technical", "relevant": []}
-{"id": "q17", "query": "connected counterparties", "type": "technical", "relevant": []}
-{"id": "q18", "query": "foreign currency position reporting to NBE", "type": "technical", "relevant": []}
-{"id": "q19", "query": "penalty for exceeding the limit", "type": "technical", "relevant": []}
-{"id": "q20", "query": "who counts as a related party", "type": "technical", "relevant": []}
-{"id": "q21", "query": "are loan interest rates set by nbe or by the banks", "type": "technical", "relevant": []}
-{"id": "q22", "query": "advance payment for imports", "type": "technical", "relevant": []}
-{"id": "q23", "query": "franco valuta imports", "type": "technical", "relevant": []}
-{"id": "q24", "query": "withdrawal limit for companies vs individuals", "type": "technical", "relevant": []}
+{"id": "q01", "query": "cash withdrawal limit for individuals", "type": "exact", "relevant": ["FIS/03/2020:4"]}
+{"id": "q02", "query": "FXD/01/2024 retention of export earnings", "type": "exact", "relevant": ["FXD/01/2024:6", "FXD/01/2024:15"]}
+{"id": "q03", "query": "large exposure limit of a bank", "type": "exact", "relevant": ["SBB/87/2024:4"]}
+{"id": "q04", "query": "related party transaction board approval", "type": "exact", "relevant": ["SBB/88/2024:7"]}
+{"id": "q05", "query": "net open position limit", "type": "exact", "relevant": ["SBB/96/2025:5"]}
+{"id": "q06", "query": "minimum interest rate on saving deposits", "type": "exact", "relevant": ["NBE/INT/13/2026:3"]}
+{"id": "q07", "query": "foreign currency account for non-resident Ethiopians", "type": "exact", "relevant": ["FXD/01/2024:14"]}
+{"id": "q08", "query": "how much money can i take out of the bank in one day", "type": "paraphrase", "relevant": ["FIS/03/2020:4"]}
+{"id": "q09", "query": "my company exports coffee, how much of the dollars do we get to keep", "type": "paraphrase", "relevant": ["FXD/01/2024:6", "FXD/01/2024:15"]}
+{"id": "q10", "query": "can a bank give a big loan to one of its own board members", "type": "paraphrase", "relevant": ["SBB/88/2024:4", "SBB/88/2024:7"]}
+{"id": "q11", "query": "is there a max on how much a bank can lend to one company", "type": "paraphrase", "relevant": ["SBB/87/2024:4"]}
+{"id": "q12", "query": "whats the lowest interest the bank has to pay on my savings", "type": "paraphrase", "relevant": ["NBE/INT/13/2026:3"]}
+{"id": "q13", "query": "how much foreign cash can i carry when i fly out of ethiopia", "type": "paraphrase", "relevant": ["FXD/01/2024:A4.9", "FXD/01/2024:12", "FXD/01/2024:22"]}
+{"id": "q14", "query": "my brother lives in the US, can he open a dollar account here", "type": "paraphrase", "relevant": ["FXD/01/2024:14"]}
+{"id": "q15", "query": "can i buy dollars from the bank to pay school fees abroad", "type": "paraphrase", "relevant": ["FXD/01/2024:A3.10", "FXD/01/2024:9"]}
+{"id": "q16", "query": "exposure limits", "type": "technical", "relevant": ["SBB/87/2024:4", "SBB/88/2024:4", "SBB/96/2025:5"]}
+{"id": "q17", "query": "connected counterparties", "type": "technical", "relevant": ["SBB/87/2024:7", "SBB/87/2024:2"]}
+{"id": "q18", "query": "foreign currency position reporting to NBE", "type": "technical", "relevant": ["SBB/96/2025:9"]}
+{"id": "q19", "query": "penalty for exceeding the limit", "type": "technical", "relevant": ["FIS/03/2020:8", "SBB/96/2025:12"]}
+{"id": "q20", "query": "who counts as a related party", "type": "technical", "relevant": ["SBB/88/2024:2", "SBB/88/2024:12"]}
+{"id": "q21", "query": "are loan interest rates set by nbe or by the banks", "type": "technical", "relevant": ["NBE/INT/13/2026:4"]}
+{"id": "q22", "query": "advance payment for imports", "type": "technical", "relevant": ["FXD/01/2024:A2.1"]}
+{"id": "q23", "query": "franco valuta imports", "type": "technical", "relevant": ["FXD/01/2024:8", "FXD/01/2024:2"]}
+{"id": "q24", "query": "withdrawal limit for companies vs individuals", "type": "technical", "relevant": ["FIS/03/2020:4"]}
