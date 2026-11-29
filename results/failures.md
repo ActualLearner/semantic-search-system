@@ -94,3 +94,22 @@ word check can't see them.
   questions. The regulations use the "exact" terms in headings and titles more than in
   the section text.
 - **Small numbers.** One question moves Hit Rate by 2.5 points.
+
+## Questions no directive answers (not counted in Hit Rate or MRR)
+
+Both systems always return 3 sections, even for the 7 questions in
+`data/out_of_scope.jsonl`. Nothing tells the user "this isn't covered", and the scores
+don't separate these questions from real ones:
+
+| | TF-IDF top-1 score | MiniLM top-1 score |
+|---|---|---|
+| Unanswerable questions (7) | 0.15 to 0.23, median 0.21 | 0.39 to 0.63, median 0.54 |
+| Answerable questions, hit (TF-IDF 21, MiniLM 31) | median 0.38 | median 0.61 |
+| Answerable questions, miss (TF-IDF 19, MiniLM 9) | median 0.22 | median 0.50 |
+| Answerable questions scoring no higher than the best unanswerable one | 14 of 40 | 25 of 40 |
+
+- For example, MiniLM gives "how do i get licensed as an insurance broker" a score of
+  0.63 on SMIB/4/2026:17.2, a microinsurance *agent* rule. That is higher than its top
+  score on 25 of the 40 answerable questions.
+- So with one fixed cutoff, MiniLM would either answer most of the unanswerable
+  questions or refuse many answerable ones.

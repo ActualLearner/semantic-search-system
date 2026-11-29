@@ -1,8 +1,41 @@
 # semantic-search-prototype
 
 Keyword search (TF-IDF) vs semantic search (sentence-transformers) over **real National
-Bank of Ethiopia directives**, evaluated with Hit Rate@3 and MRR@3, with the failures
-analysed.
+Bank of Ethiopia (NBE) directives**, evaluated with Hit Rate@3 and MRR@3, with the
+failures analysed. The write-up is in `REPORT.md`.
+
+## The problem
+
+People ask about NBE rules in everyday words ("how much money can i take out of the bank
+in one day"). The directives use regulatory language ("maximum cash withdrawal limit ...
+natural person"). Which kind of search finds the right rule, and where does each kind fail?
+
+- **Input:** a question in English.
+- **Output:** the 3 best-matching directive sections, with scores.
+- **Success:** the correct section is in the top 3 (Hit Rate@3), and it ranks high
+  (MRR@3).
+
+## Approach
+
+```
+8 NBE directive PDFs
+ → text extracted page by page              data/text/
+ → split into numbered sections (643)       src/corpus.py → data/articles.jsonl
+ → the text both systems index              src/dataset.py: document_text (shared)
+ → A: TF-IDF + cosine                       src/keyword_search.py
+   B: all-MiniLM-L6-v2 embeddings + cosine  src/semantic_search.py
+ → top 3 with scores                        src/ranking.py (shared)
+ → Hit Rate@3 and MRR@3 on 40 questions     src/metrics.py, evaluate.py
+```
+
+- **System A** is TF-IDF written by hand with numpy, so every step can be explained. A
+  test checks that its scores equal scikit-learn's `TfidfVectorizer`.
+- **System B** is sentence-transformers' `all-MiniLM-L6-v2`. It makes 384-dimensional,
+  normalised embeddings, so the dot product is the cosine. It runs on CPU.
+- Both systems search the same text, made by one shared function. A change to what gets
+  indexed applies to both systems at once.
+
+## The data
 
 - **Documents:** 643 short documents. Each is one numbered section of 8 NBE directive PDFs:
   foreign exchange, interest rates, cash withdrawal limits, large exposures, related-party
@@ -26,8 +59,12 @@ analysed.
 | TF-IDF (keyword) | 0.53 | 0.47 |
 | MiniLM (semantic) | 0.78 | 0.70 |
 
-The breakdown by question type is in `results/table1.md`, and the failure analysis is in
-`results/failures.md`.
+- MiniLM wins on every question type. The biggest gap is on paraphrases (Hit Rate 0.29 vs
+  0.71).
+- The main failure for both systems is **lost context**: a short section is searched
+  without its article heading or directive title.
+- The breakdown by question type is in `results/table1.md`. The failure analysis is in
+  `results/failures.md`.
 
 ## Run it
 
@@ -37,19 +74,36 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
 .venv/bin/python search.py "how much money can i take out of the bank in one day"   # live demo
+.venv/bin/python search.py            # build the indexes once, then ask question after question
 .venv/bin/python evaluate.py          # rebuilds results/table1.md and the per-question results
 .venv/bin/python -m tests.test_keyword_search   # our TF-IDF == scikit-learn's
 .venv/bin/python -m src.corpus        # rebuild data/articles.jsonl from data/text/
 .venv/bin/python -m src.export_beir   # rebuild the BEIR-format copy in data/beir/
 ```
 
-The extracted text (`data/text/`) and the documents (`data/articles.jsonl`) are committed,
-so nothing is downloaded except the MiniLM model.
+- The extracted text (`data/text/`) and the documents (`data/articles.jsonl`) are
+  committed. Nothing is downloaded except the MiniLM model, on the first run.
+- Nothing is random (no training, no sampling), so the same commands give the same
+  scores. Only the timings change from run to run.
+
+## Limitations
+
+- **40 questions.** One question moves Hit Rate by 2.5 points.
+- **One annotator.** The same person built the documents, labelled them and judged the
+  pool, so there is no agreement figure.
+- **Shallow pool.** The pool came from the same two systems, at depth 5.
+- **Old text.** OCR noise in one scanned directive, and FXD/01/2024's later amendments
+  are not included.
+- **No "not covered" answer.** Both systems always return 3 results, even when no
+  directive answers the question.
+
+Details are in `data/DATASET.md`.
 
 ## Where is…?
 
 | Question | Answer |
 |---|---|
+| The short report? | `REPORT.md` |
 | How is TF-IDF computed? | `src/keyword_search.py`: `KeywordSearch.fit` (idf), `_vector` (tf × idf, L2 norm) |
 | How does semantic search work? | `src/semantic_search.py`: `SemanticSearch` (all-MiniLM-L6-v2, normalised embeddings, dot product = cosine) |
 | How are the top 3 picked? | `src/ranking.py`: `top_k` (shared by both systems) |
