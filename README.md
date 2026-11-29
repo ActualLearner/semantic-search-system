@@ -1,4 +1,4 @@
-# semantic-search-prototype
+# semantic-search-project
 
 Keyword search (TF-IDF) vs semantic search (sentence-transformers) over **real National
 Bank of Ethiopia (NBE) directives**, evaluated with Hit Rate@3 and MRR@3, with the
