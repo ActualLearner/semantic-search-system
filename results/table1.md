@@ -1,7 +1,8 @@
 # table1
 
 643 documents, 40 labelled questions, k = 3.
-Index build time: TF-IDF 0.1s, MiniLM 20.6s
+Index build time: TF-IDF 0.1 s, MiniLM 19.3 s
+Search time per question: TF-IDF 4.4 ms, MiniLM 49.0 ms
 
 | System | Questions | Hit Rate@3 | MRR@3 |
 |---|---|---|---|

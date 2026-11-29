@@ -1,7 +1,8 @@
-"""Loading the articles and questions, and deciding what text the systems search.
+"""Loading the documents and questions, and deciding what text the systems search.
 
-data/articles.jsonl  one article per line: id, directive, directive_title, article, heading, text
-data/queries.jsonl   one question per line: id, query, type, relevant (correct article ids)
+data/articles.jsonl  one document (a numbered section) per line: id, directive, directive_title,
+                     article, section, heading, annex, boilerplate, text
+data/queries.jsonl   one question per line: id, query, type, relevant (correct document ids)
 """
 import json
 from pathlib import Path
@@ -25,7 +26,7 @@ def load_queries():
 
 
 def document_text(article):
-    """The text BOTH systems index for one article.
+    """The text BOTH systems index for one document.
 
     Shared code: an improvement that changes what gets indexed (cleaning, headers,
     splitting) changes it here, once, for both systems.

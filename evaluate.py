@@ -20,18 +20,22 @@ RESULTS = ROOT / "results"
 
 
 def run(systems, articles, queries):
-    """Per question and system: the top-3 article ids with scores, hit and reciprocal rank."""
+    """Per question and system: the top-3 document ids with scores, hit and reciprocal rank.
+    Also returns each system's mean search time per question, in milliseconds."""
     ids = [a["id"] for a in articles]
-    rows = []
+    rows, seconds = [], {s.name: 0.0 for s in systems}
     for q in queries:
         relevant = set(q["relevant"])
         for system in systems:
-            top = [(ids[i], round(score, 4)) for i, score in system.search(q["query"], K)]
+            start = time.perf_counter()
+            results = system.search(q["query"], K)
+            seconds[system.name] += time.perf_counter() - start
+            top = [(ids[i], round(score, 4)) for i, score in results]
             ranked = [doc for doc, _ in top]
             rows.append({"id": q["id"], "query": q["query"], "type": q["type"],
                          "relevant": sorted(relevant), "system": system.name, "top": top,
                          "hit": hit(ranked, relevant, K), "rr": reciprocal_rank(ranked, relevant, K)})
-    return rows
+    return rows, {name: 1000 * t / len(queries) for name, t in seconds.items()}
 
 
 def table(rows, systems):
@@ -53,7 +57,7 @@ def table(rows, systems):
 
 
 def per_query(rows, systems):
-    """Readable list: every question, its correct articles, and what each system returned."""
+    """Readable list: every question, its correct sections, and what each system returned."""
     out = []
     for qid in dict.fromkeys(r["id"] for r in rows):
         group = [r for r in rows if r["id"] == qid]
@@ -73,7 +77,8 @@ def main():
     args = parser.parse_args()
 
     articles = load_articles()
-    queries = [q for q in load_queries() if q["relevant"]]  # unanswerable questions are scored separately
+    # Hit Rate and MRR need a correct answer; the unanswerable questions are in data/out_of_scope.jsonl
+    queries = [q for q in load_queries() if q["relevant"]]
     texts = [document_text(a) for a in articles]
 
     systems, timings = [KeywordSearch(), SemanticSearch()], {}
@@ -82,10 +87,11 @@ def main():
         s.fit(texts)
         timings[s.name] = time.perf_counter() - start
 
-    rows = run(systems, articles, queries)
+    rows, latency = run(systems, articles, queries)
     RESULTS.mkdir(exist_ok=True)
     summary = (f"# {args.name}\n\n{len(articles)} documents, {len(queries)} labelled questions, k = {K}.\n"
-               f"Index build time: " + ", ".join(f"{n} {t:.1f}s" for n, t in timings.items()) + "\n\n"
+               f"Index build time: " + ", ".join(f"{n} {t:.1f} s" for n, t in timings.items()) + "\n"
+               f"Search time per question: " + ", ".join(f"{n} {t:.1f} ms" for n, t in latency.items()) + "\n\n"
                + table(rows, systems) + "\n")
     (RESULTS / f"{args.name}.md").write_text(summary)
     (RESULTS / f"per_query_{args.name}.md").write_text(per_query(rows, systems))
