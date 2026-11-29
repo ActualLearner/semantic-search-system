@@ -84,7 +84,7 @@ def main():
 
     rows = run(systems, articles, queries)
     RESULTS.mkdir(exist_ok=True)
-    summary = (f"# {args.name}\n\n{len(articles)} articles, {len(queries)} labelled questions, k = {K}.\n"
+    summary = (f"# {args.name}\n\n{len(articles)} documents, {len(queries)} labelled questions, k = {K}.\n"
                f"Index build time: " + ", ".join(f"{n} {t:.1f}s" for n, t in timings.items()) + "\n\n"
                + table(rows, systems) + "\n")
     (RESULTS / f"{args.name}.md").write_text(summary)

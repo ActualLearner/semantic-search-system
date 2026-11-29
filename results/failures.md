@@ -1,68 +1,96 @@
 # Failure analysis (table 1, before any improvement)
 
-Data: 137 articles from 6 NBE directives, 24 labelled questions, top 3.
+Collection: 643 short documents (numbered sections of 8 NBE directives) and 40 labelled
+questions, top 3. See `data/DATASET.md`.
 
 | System | Hit Rate@3 | MRR@3 | Misses |
 |---|---|---|---|
-| TF-IDF | 0.46 | 0.38 | 13 / 24 |
-| MiniLM | 0.88 | 0.69 | 3 / 24 |
+| TF-IDF | 0.53 | 0.47 | 19 / 40 |
+| MiniLM | 0.78 | 0.70 | 9 / 40 |
 
-Every question's top 3 is in `per_query_table1.md`.
+Each question's top 3 is in `per_query_table1.md`. Every miss below was read by hand.
 
-## The failure types, counted
+## Failure types (each miss counted once, by its main cause)
 
 | Failure type | What happens | TF-IDF | MiniLM |
 |---|---|---|---|
-| **Different words for the same thing** | The question and the article say it differently ("take out" vs "withdrawal", "school fees" vs "tuition / educational expenses", "lowest interest" vs "freely determined") | Most of its 13 misses (q08, q11, q12, q15, q18, q21) | Handles these: it misses none of them |
-| **Boilerplate wins** | "Short Title", "Preamble", "Effective Date", "Repeal" and annex forms (35 of 137 articles, no rules in them) repeat the directive's name, so they match topic words but answer nothing | Ranked above the first correct article in **8 / 24** questions (13 of 72 top-3 slots) | **3 / 24** questions (11 of 72 slots) |
-| **Answer past MiniLM's reading window** | MiniLM reads only the first 256 tokens of a text. 44 of 137 articles are longer, and 17 correct articles are too | Long articles also dilute TF-IDF: many unrelated words lower the score | q22 missed because of it |
-| **Near-identical articles** | Large Exposures art. 4 and Related Party art. 4 use the same template sentence ("aggregate sum of all exposures ... shall not exceed X% of total capital") | | q11: the related-party article ranked above the large-exposure one |
-| **Topic pull** | The strongest topic word in the question pulls in the general article on that topic, not the specific rule | q09 | q09 |
+| **Lost context** | A section is searched without its article heading or directive title. Often the words the question uses (e.g. "large exposure", "open position", the fact that it's about FX accounts) live only in that heading or title. Splitting into sections made documents short, but cut them off from their context. | 7 (q03, q05, q11, q20, q22, n12, n14) | **6** (q03, q05, q11, q16, n12, n14) |
+| **Different words** | The question and the section say it differently: "take out" vs "withdrawal", "school fees" vs "educational expenses", "sell insurence" vs "microinsurance agent" | **9** (q08, q09, q12, q13, q15, n02, n06, n09, n11) | 0 |
+| **Needs a definition** | The answer depends on a definition elsewhere: a board member is a "related party", "3 months behind" is "more than ninety (90) days past due", a "bad loan" is "non-performing" | (counted above) | 3 (q10, n02, n11) |
+| **Short sections that repeat the question's words** | A short section full of the question's words beats the one with the answer: "Penalty: ... violates the cash withdrawal limit" (20 words) beats the limit itself | 2 (q01, q24) | 0 |
+| **Ranking among close sections** | The right directive and article, but a neighbouring section ranks above the answer | 1 (n05) | 0 |
 
-## Case 1. Different words: TF-IDF misses, MiniLM finds it
-- **Question (q08):** "how much money can i take out of the bank in one day"
-- **Expected:** FIS/03/2020:4 (the limit: Birr 200,000 per day for a person)
-- **TF-IDF top 3:** SBB/96/2025:8, SBB/87/2024:7, SBB/88/2024:4 (scores 0.15 to 0.17, all unrelated)
-- **MiniLM top 3:** FXD/01/2024:22, **FIS/03/2020:4**, SBB/88/2024:4 (hit at rank 2)
-- **Why:** the article says "maximum cash withdrawal limit ... per day ... natural person". The question shares only common words with it ("money", "bank", "day"), and those appear everywhere. TF-IDF can only match words, so it lands on articles that happen to repeat "bank". MiniLM maps "take out of the bank" close to "cash withdrawal".
-- **Possible fix:** semantic search already fixes it. Hybrid search keeps both strengths. Expanding the query with synonyms would help TF-IDF alone.
+**Automatic check of "lost context":** in 6 of TF-IDF's misses and 3 of MiniLM's, a word
+from the question appears in the correct section's heading or directive title but not in
+its text (q03, q05, q16, and for TF-IDF also q09, q12, q13, q20). The other cases above
+were found by reading. There the question uses different words from the heading, so a
+word check can't see them.
 
-## Case 2. Boilerplate wins: a 14-word "Short Title" beats the answer
+## Case 1. Lost context: both systems miss
+- **Question (q03):** "large exposure limit of a bank"
+- **Expected:** SBB/87/2024:4.1. The section reads: "The aggregate sum of all exposures
+  ... held by a bank to a counterparty or a group of connected counterparties, shall at no
+  time exceed twenty five percent (25%) of the total capital of the bank."
+- **TF-IDF top 3:** SBB/96/2025:4.3 (FX exposure), SBB/87/2024:A1:p1 (blank report form),
+  SBB/87/2024:5.1 (exclusions). Miss.
+- **MiniLM top 3:** SBB/87/2024:9.1 (large-exposure policies), SBB/88/2024:4.2 (the
+  related-party limit, which uses the same template sentence), SBB/87/2024:9.3. Miss.
+- **Why:** the answer never says "large exposure" or "limit". Those words are only in its
+  directive title ("Large Exposures") and its article heading ("Exposure Limits"), and
+  both systems search only the section text. The related-party limit (SBB/88/2024:4.2)
+  is the same sentence with "related party" in place of "counterparty", so without the
+  title the two are almost indistinguishable.
+- **Possible fix (shared code, helps both):** put "directive title › article heading"
+  at the start of each section before indexing, so the section carries its context.
+
+## Case 2. Different words: TF-IDF misses, MiniLM finds it
+- **Question (n06):** "i have a small shop in my village, can i sell insurence for an
+  insurance company"
+- **Expected:** SMIB/4/2026 sections on licensing microinsurance agents (4.1, 4.3, 4.5…)
+- **TF-IDF top 3:** FXD/01/2024:A3:7 (re-insurance premium payments), A1:1.6 (small export
+  items), 15.2 (export retention). Miss.
+- **MiniLM:** hit.
+- **Why:**
+  - TF-IDF needs shared words. "Insurence" is misspelled. "Insurance" matches the
+    forex re-insurance rule. "Small" matches "small export items".
+  - The licensing sections say "microinsurance agent" and "license", which aren't in the
+    question.
+  - MiniLM maps "sell insurance for an insurance company" close to "act as a
+    microinsurance agent".
+- **Possible fix:** semantic search already fixes it. Hybrid search keeps both strengths.
+
+## Case 3. Needs a definition: both systems miss
+- **Question (n02):** "im 3 months behind on my car loan, does the bank count it as a bad
+  loan now"
+- **Expected:** SBB/90/2024's definitions of "defaulted borrower" (2.11: more than ninety
+  (90) days past due) and "non-performing exposures" (2.27), and the classification rules.
+- **TF-IDF top 3:** FXD/01/2024:17.3, 17.6, 17.2. These are external-loan rules, matched
+  on the word "loan". Miss.
+- **MiniLM top 3:** SBB/90/2024:6.1.5 (the "Loss" category), 4.5 (loan review),
+  NBE/INT/13/2026:4.9 (lending interest). Close, but miss.
+- **Why:** the question needs two translations that neither model makes reliably: "3
+  months" → "ninety (90) days", and "bad loan" → "non-performing". MiniLM gets the topic
+  (loan classification) but not the specific definition.
+- **Possible fix:** a cross-encoder re-ranker that reads the question and section together,
+  or expanding the query with domain synonyms. Both are harder; this one stays open.
+
+## Case 4. A short section that repeats the question's words: TF-IDF misses
 - **Question (q01):** "cash withdrawal limit for individuals"
-- **Expected:** FIS/03/2020:4
-- **TF-IDF top 3:** FIS/03/2020:8 (Penalty), FIS/03/2020:1 (**Short Title**), FIS/03/2020:5. Miss.
-- **MiniLM top 3:** **FIS/03/2020:4**, FIS/03/2020:8, FIS/03/2020:5. Hit, but the three scores are close (0.67, 0.65, 0.60).
-- **Why:**
-  - Article 1 is 14 words: "This Directive may be cited as Cash Withdrawal Limit Directive No. FIS/03/2020". Nearly every word in it is a query word, so after length normalisation it scores high.
-  - Article 4 holds the answer, but its 210 words dilute the match. It also says "natural person", never "individuals".
-  - The same thing happens with "Short Title" in q02, q16, q17 and q20, and with "Preamble" in q10, q12 and q21.
-- **Possible fix (shared code, helps both systems):**
-  - drop the articles that contain no rules from the index; or
-  - add the directive's title as a header to every article, so the directive's name no longer singles out the Short Title.
-
-## Case 3. Answer past MiniLM's reading window: both miss
-- **Question (q22):** "advance payment for imports"
-- **Expected:** FXD/01/2024:A2.1 (Annex Two, rule 1.4.3 "Advance payment": up to USD 5,000 per supplier without a bank guarantee)
-- **TF-IDF top 3:** FXD/01/2024:8, A3.13, A3.12. Miss.
-- **MiniLM top 3:** FXD/01/2024:A6.3 ("Exports under Advance Payments", 38 words), A3.5, A3.1. Miss.
-- **Why:**
-  - A2.1 is 2,297 tokens long, and the advance-payment rule starts at **token 722**. MiniLM truncates at 256 tokens, so the article's vector only describes how import applications are registered. "Advance payment" is not in it at all.
-  - The short A6.3 has almost exactly the query in its title, so it wins, even though it's about exports.
-  - For TF-IDF, the rule's words are spread thin across 2,297 tokens.
-- **Possible fix (shared code):** split long articles into their numbered sections and score each article by its best section. The rule would then sit in a section MiniLM can read.
-
-## Case 4. Topic pull: both miss
-- **Question (q09):** "my company exports coffee, how much of the dollars do we get to keep"
-- **Expected:** FXD/01/2024:6 (rule 6.2: convert 50% to Birr, keep 50% in a retention account) or FXD/01/2024:15 (retention accounts)
-- **TF-IDF top 3:** FXD/01/2024:7 (Export of Goods), A1.1 (export rules), A6.2 (dry-port exports). Miss.
-- **MiniLM top 3:** FXD/01/2024:A6.2, FXD/01/2024:7, A3.14. Miss.
-- **Why:**
-  - This is not truncation: rule 6.2 starts at token 117, inside MiniLM's window.
-  - The question's strongest topic is *exporting*, so both systems return the general export articles.
-  - The answer's own words ("retention", "50 percent", "convert into Birr") never appear in the question, and "keep" is not "retain" for TF-IDF.
-- **Possible fix:** a cross-encoder re-ranker, which reads question and article together, or headers that name each article's topic ("Repatriation and retention").
+- **Expected:** FIS/03/2020:4.2 ("Birr 200,000 per day and Birr 1,000,000 per month for
+  a natural person...")
+- **TF-IDF top 3:** FIS/03/2020:8 (Penalty: "violates the cash withdrawal limit", 20
+  words), 4.3, 1 (Short Title). Miss.
+- **MiniLM:** hit at rank 1.
+- **Why:** the penalty section is short and almost every word in it is a question word,
+  so after length normalisation it scores higher. The answer says "natural person",
+  never "individuals".
+- **Possible fix:** a better length normalisation (as in BM25), or semantic search.
 
 ## Other notes
-- **q05 "net open position limit" (both miss).** The limit article (SBB/96/2025:5) calls it "overall foreign exchange risk exposure ... +/-18% of Tier 1 capital". "Net open position" appears in the annex form and the sanctions article instead. The directive uses two names for one idea.
-- **Ties.** Close scores near the top (q01 for MiniLM: 0.67 / 0.65 / 0.60) mean small changes can flip ranks. With 24 questions, one question moves Hit Rate by about 4 points.
-- **Labels.** Every MiniLM "miss" was re-read by hand: none of its top-3 articles answered the question.
+- **Cross-references.** n14 ("what happens if the NOP limit is breached"): the fine
+  (SBB/96/2025:12.1) says "a bank that breaches Article 5", never "open position" or
+  "NOP". This is context loss through a cross-reference.
+- **Exact questions are not TF-IDF's strength here.** TF-IDF 0.67 vs MiniLM 0.83 on exact
+  questions. The regulations use the "exact" terms in headings and titles more than in
+  the section text.
+- **Small numbers.** One question moves Hit Rate by 2.5 points.

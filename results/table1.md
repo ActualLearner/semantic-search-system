@@ -1,17 +1,17 @@
 # table1
 
-137 articles, 24 labelled questions, k = 3.
-Index build time: TF-IDF 0.1s, MiniLM 5.4s
+643 documents, 40 labelled questions, k = 3.
+Index build time: TF-IDF 0.1s, MiniLM 20.6s
 
 | System | Questions | Hit Rate@3 | MRR@3 |
 |---|---|---|---|
-| TF-IDF | 24 | 0.46 | 0.38 |
-| MiniLM | 24 | 0.88 | 0.69 |
+| TF-IDF | 40 | 0.53 | 0.47 |
+| MiniLM | 40 | 0.78 | 0.70 |
 
 By question type (Hit Rate@3 / MRR@3):
 
 | Type | Questions | TF-IDF | MiniLM |
 |---|---|---|---|
-| exact | 7 | 0.57 / 0.50 | 0.86 / 0.76 |
-| paraphrase | 8 | 0.38 / 0.31 | 0.88 / 0.54 |
-| technical | 9 | 0.44 / 0.33 | 0.89 / 0.78 |
+| exact | 12 | 0.67 / 0.62 | 0.83 / 0.83 |
+| paraphrase | 14 | 0.29 / 0.24 | 0.71 / 0.57 |
+| technical | 14 | 0.64 / 0.57 | 0.79 / 0.70 |
