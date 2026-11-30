@@ -24,14 +24,19 @@ natural person"). Which kind of search finds the right rule, and where does each
  → the text both systems index              src/dataset.py: document_text (shared)
  → A: TF-IDF + cosine                       src/keyword_search.py
    B: all-MiniLM-L6-v2 embeddings + cosine  src/semantic_search.py
- → top 3 with scores                        src/ranking.py (shared)
+ → top 3 with scores                        src/similarity.py (shared)
  → Hit Rate@3 and MRR@3 on 40 questions     src/metrics.py, evaluate.py
 ```
 
-- **System A** is TF-IDF written by hand with numpy, so every step can be explained. A
-  test checks that its scores equal scikit-learn's `TfidfVectorizer`.
-- **System B** is sentence-transformers' `all-MiniLM-L6-v2`. It makes 384-dimensional,
-  normalised embeddings, so the dot product is the cosine. It runs on CPU.
+- **Only the transformer comes from a library.** Everything else is plain Python we wrote:
+  TF-IDF, averaging MiniLM's word-piece vectors into one vector per text, the dot
+  product, vector length, cosine similarity, top-k and the metrics. The search code uses no numpy.
+- **System A** is TF-IDF. A test checks that its scores equal scikit-learn's
+  `TfidfVectorizer`.
+- **System B** is the pretrained `all-MiniLM-L6-v2` (sentence-transformers): 384 numbers
+  per text, run on CPU. The library turns a text into one vector per word piece; we
+  average them. A test checks that our average points the same way as the library's.
+- **Both systems score with one cosine similarity function** (`src/similarity.py`).
 - Both systems search the same text, made by one shared function. A change to what gets
   indexed applies to both systems at once.
 
@@ -70,13 +75,15 @@ natural person"). Which kind of search finds the right rule, and where does each
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch
+.venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0
 .venv/bin/pip install -r requirements.txt
 
 .venv/bin/python search.py "how much money can i take out of the bank in one day"   # live demo
 .venv/bin/python search.py            # build the indexes once, then ask question after question
 .venv/bin/python evaluate.py          # rebuilds results/table1.md and the per-question results
 .venv/bin/python -m tests.test_keyword_search   # our TF-IDF == scikit-learn's
+.venv/bin/python -m tests.test_similarity       # dot, length, cosine, top-k on hand-worked examples
+.venv/bin/python -m tests.test_semantic_search  # our averaged vectors == the library's
 .venv/bin/python -m src.corpus        # rebuild data/articles.jsonl from data/text/
 .venv/bin/python -m src.export_beir   # rebuild the BEIR-format copy in data/beir/
 ```
@@ -104,9 +111,10 @@ Details are in `data/DATASET.md`.
 | Question | Answer |
 |---|---|
 | The short report? | `REPORT.md` |
-| How is TF-IDF computed? | `src/keyword_search.py`: `KeywordSearch.fit` (idf), `_vector` (tf × idf, L2 norm) |
-| How does semantic search work? | `src/semantic_search.py`: `SemanticSearch` (all-MiniLM-L6-v2, normalised embeddings, dot product = cosine) |
-| How are the top 3 picked? | `src/ranking.py`: `top_k` (shared by both systems) |
+| How is TF-IDF computed? | `src/keyword_search.py`: `KeywordSearch.fit` (idf), `tfidf` (tf × idf, stored as {word: weight}) |
+| How does semantic search work? | `src/semantic_search.py`: `SemanticSearch.embed` (MiniLM's word-piece vectors, averaged by `average`) |
+| How is similarity computed? | `src/similarity.py`: `dot`, `length`, `cosine_similarity` (shared by both systems) |
+| How are the top 3 picked? | `src/similarity.py`: `top_k` (shared by both systems) |
 | How are Hit Rate@3 and MRR@3 computed? | `src/metrics.py`: `hit`, `reciprocal_rank`, `summarize` |
 | What text does each system search? | `src/dataset.py`: `document_text` (shared, the one place to change for improvements) |
 | How were the directives split into sections? | `src/corpus.py` (the design choices are in its docstring) |
@@ -117,4 +125,4 @@ Details are in `data/DATASET.md`.
 | What is the dataset, and its limits? | `data/DATASET.md` |
 | What did each system return for each question? | `results/per_query_table1.md` |
 | Why did it fail? | `results/failures.md` |
-| Is our TF-IDF correct? | `tests/test_keyword_search.py` checks it against scikit-learn |
+| Is our code correct? | `tests/test_keyword_search.py` (TF-IDF vs scikit-learn), `tests/test_similarity.py` (hand-worked examples), `tests/test_semantic_search.py` (averaging vs the library) |

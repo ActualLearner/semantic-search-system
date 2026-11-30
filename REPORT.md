@@ -42,15 +42,21 @@ The full dataset card is `data/DATASET.md`.
 |---|---|---|
 | Code | `src/keyword_search.py` | `src/semantic_search.py` |
 | Representation | TF-IDF vector over the collection's vocabulary | 384-dimensional embedding from `all-MiniLM-L6-v2` |
-| Details | lowercase; words of 2+ characters; raw term count × smoothed idf; L2-normalised | normalised embeddings; texts over 256 word pieces are cut |
-| Score | cosine (dot product of normalised vectors) | cosine (dot product of normalised vectors) |
-| Index build (643 docs, CPU) | 0.1 s | about 20 s |
-| Search time per question | about 4 ms | about 50 ms |
+| Details | lowercase; words of 2+ characters; raw term count × smoothed idf; stored as {word: weight} | the library gives one vector per word piece; we average them; texts over 256 word pieces are cut |
+| Score | cosine similarity, `src/similarity.py` | the same function |
+| Index build (643 docs, CPU) | 0.1 s | about 21 s |
+| Search time per question | about 11 ms | about 120 ms |
 
-- TF-IDF is written by hand, so each step can be shown. `tests/test_keyword_search.py`
-  checks that its scores equal scikit-learn's `TfidfVectorizer`.
+- Only the transformer comes from a library. TF-IDF, the averaging of MiniLM's word-piece
+  vectors, cosine similarity, top-k and the metrics are plain Python, so each step can be
+  shown. Tests check them against scikit-learn's `TfidfVectorizer`, against the library's
+  own averaging, and against examples worked out by hand.
+- Plain Python is slower than numpy. Of MiniLM's ~120 ms per question, about 70 ms is our
+  cosine loop over 643 sections (numpy did the same in about 0.1 ms) and about 25 ms is
+  the transformer encoding the question. At this size speed doesn't matter, so the code
+  favours being readable.
 - Both systems index the same text, from `src/dataset.py: document_text`. Both pick the
-  top 3 with the same function (`src/ranking.py`).
+  top 3 with the same function (`src/similarity.py`).
 
 ## 4. Results (table 1, before any improvement)
 

@@ -1,52 +1,67 @@
-"""System A: keyword search with TF-IDF and cosine similarity, written by hand.
+"""System A: keyword search with TF-IDF, written by hand.
 
-It follows scikit-learn's TfidfVectorizer defaults, so the baseline is the standard one:
-- lowercase, tokens are runs of 2+ word characters (so "FXD/01/2024" -> "fxd", "01", "2024")
-- no stop-word removal
-- tf = raw count of the term in the document
-- idf = ln((1 + n_docs) / (1 + doc_freq)) + 1   ("smoothed": no division by zero, no zero weights)
-- each vector is L2-normalised, so cosine similarity is a plain dot product
+It follows scikit-learn's TfidfVectorizer defaults, so it is the standard version
+(tests/test_keyword_search.py checks that the scores are the same):
+- lowercase; a word is 2 or more letters, digits or "_" in a row
+  ("FXD/01/2024" becomes "fxd", "01", "2024")
+- no common words ("the", "of") are removed
+- TF  = how many times the word appears in the section
+- IDF = ln((1 + number of sections) / (1 + sections that contain the word)) + 1
+- a section's vector = TF x IDF for each of its words
+- score = cosine similarity between the question's vector and the section's
 """
+import math
 import re
-from collections import Counter
 
-import numpy as np
+from src.similarity import cosine_similarity, top_k
 
-from src.ranking import top_k
-
-TOKEN = re.compile(r"(?u)\b\w\w+\b")
+WORD = re.compile(r"(?u)\b\w\w+\b")  # scikit-learn's default word pattern
 
 
-def tokenize(text):
-    return TOKEN.findall(text.lower())
+def words(text):
+    """'Exporters may retain 50%' -> ['exporters', 'may', 'retain', '50']"""
+    return WORD.findall(text.lower())
+
+
+def count(items):
+    """How many times each item appears: ['a', 'b', 'a'] -> {'a': 2, 'b': 1}"""
+    counts = {}
+    for item in items:
+        counts[item] = counts.get(item, 0) + 1
+    return counts
 
 
 class KeywordSearch:
     name = "TF-IDF"
 
     def fit(self, texts):
-        docs = [Counter(tokenize(t)) for t in texts]
-        self.vocab = {term: i for i, term in enumerate(sorted(set().union(*docs)))}
-        doc_freq = np.zeros(len(self.vocab))
-        for counts in docs:
-            for term in counts:
-                doc_freq[self.vocab[term]] += 1
-        self.idf = np.log((1 + len(docs)) / (1 + doc_freq)) + 1
-        self.matrix = np.vstack([self._vector(counts) for counts in docs])
+        """Work out each word's IDF from the sections, then make every section's TF-IDF vector."""
+        sections = [count(words(text)) for text in texts]
+        n = len(sections)
+
+        # In how many sections does each word appear? (a section counts once per word)
+        sections_with = count(word for section in sections for word in section)
+
+        # Rare words get a high IDF, common ones a low IDF. With our 643 sections:
+        # a word in 12 sections gets 4.90, a word in 600 sections gets 1.07.
+        self.idf = {word: math.log((1 + n) / (1 + df)) + 1 for word, df in sections_with.items()}
+
+        self.vectors = [self.tfidf(section) for section in sections]
         return self
 
-    def _vector(self, counts):
-        v = np.zeros(len(self.vocab))
-        for term, n in counts.items():
-            if term in self.vocab:  # query words never seen in the documents carry no weight
-                v[self.vocab[term]] = n
-        v *= self.idf
-        norm = np.linalg.norm(v)
-        return v / norm if norm else v
+    def tfidf(self, word_counts):
+        """A TF-IDF vector, stored as {word: TF x IDF}.
+
+        A full vector has one number per word in the vocabulary (3,696 here), and almost
+        all of them are 0, so we store only the words the text contains. A question word
+        that no section contains has no IDF and is left out: it can't match anything.
+        """
+        return {word: tf * self.idf[word] for word, tf in word_counts.items() if word in self.idf}
 
     def scores(self, query):
-        """Cosine similarity between the query and every document."""
-        return self.matrix @ self._vector(Counter(tokenize(query)))
+        """The question's cosine similarity with every section, in collection order."""
+        question = self.tfidf(count(words(query)))
+        return [cosine_similarity(question, section) for section in self.vectors]
 
     def search(self, query, k=3):
         return top_k(self.scores(query), k)

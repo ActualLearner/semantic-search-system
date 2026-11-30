@@ -1,13 +1,28 @@
-"""System B: semantic search with a pretrained sentence-transformers model.
+"""System B: semantic search with the pretrained model all-MiniLM-L6-v2.
 
-Steps, as in the training: encode every document once, encode the query with the
-same model (so both live in one vector space), score by cosine similarity, rank.
+The library (sentence-transformers) runs the transformer, the one part we don't write
+ourselves: it splits a text into word pieces ("exporters" -> "export", "##ers"), cuts it
+after 256 pieces, and passes the pieces through MiniLM's 6 layers. That gives one vector
+of 384 numbers per word piece.
+
+The rest is ours: average the word-piece vectors into one vector per text, compare the
+question's vector with every section's using cosine similarity, and rank.
 """
 from sentence_transformers import SentenceTransformer
 
-from src.ranking import top_k
+from src.similarity import cosine_similarity, top_k
 
-MODEL = "sentence-transformers/all-MiniLM-L6-v2"  # 384 numbers per text; reads at most 256 tokens
+MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+
+
+def average(vectors):
+    """The average of several vectors, number by number ("mean pooling").
+
+        average([[1, 2], [3, 6]]) = [2, 4]
+
+    zip(*vectors) groups the 1st numbers of every vector together, then the 2nd, and so on.
+    """
+    return [sum(numbers) / len(vectors) for numbers in zip(*vectors)]
 
 
 class SemanticSearch:
@@ -16,17 +31,20 @@ class SemanticSearch:
     def __init__(self, model_name=MODEL):
         self.model = SentenceTransformer(model_name, device="cpu")
 
-    def _encode(self, texts):
-        # Normalised vectors: cosine similarity becomes a plain dot product.
-        return self.model.encode(texts, normalize_embeddings=True, convert_to_numpy=True)
+    def embed(self, texts):
+        """One vector (a list of 384 numbers) per text."""
+        pieces_per_text = self.model.encode(list(texts), output_value="token_embeddings")
+        return [average(pieces.tolist()) for pieces in pieces_per_text]
 
     def fit(self, texts):
-        self.matrix = self._encode(list(texts))
+        """Embed every section once, before any question is asked."""
+        self.vectors = self.embed(texts)
         return self
 
     def scores(self, query):
-        """Cosine similarity between the query and every document."""
-        return self.matrix @ self._encode([query])[0]
+        """The question's cosine similarity with every section, in collection order."""
+        question = self.embed([query])[0]
+        return [cosine_similarity(question, section) for section in self.vectors]
 
     def search(self, query, k=3):
         return top_k(self.scores(query), k)
