@@ -113,3 +113,12 @@ don't separate these questions from real ones:
   score on 25 of the 40 answerable questions.
 - So with one fixed cutoff, MiniLM would either answer most of the unanswerable
   questions or refuse many answerable ones.
+
+## What happened to the suggested fixes (table 2)
+
+Case 1's fix, the header written into the indexed text, did not help MiniLM: it fixed 3
+lost-context questions and broke 4, because the same heading averaged into every sibling
+section blurs them together. The header did help when a cross-encoder re-ranker read it
+next to the question: MiniLM's top 20, re-ordered that way, fixed 4 lost-context questions
+(q03, q11, q16, n12) and broke 2 paraphrases (q09, n06). Hybrid search (Case 2's fix)
+made MiniLM worse. Details: `results/table2.md` and `REPORT.md` section 6.
