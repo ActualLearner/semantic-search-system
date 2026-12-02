@@ -8,7 +8,7 @@ task_ids:
 - document-retrieval
 size_categories:
 - n<1K
-license: unknown
+license: other
 source_datasets:
 - original
 ---
@@ -192,4 +192,4 @@ of this project's table 2. Table 1 indexes `text` only.
   - [SBB/96/2025](https://nbe.gov.et/wp-content/uploads/2025/11/SBB962025-LICENSING-AND-SUPERVISION-OF-BANKING-BUSINESS-FOREIGN-EXCHANGE-EXPOSURE-LIMITS-OF-BANKS-DIRECTIVE-.pdf)
   - [SBB/90/2024](https://nbe.gov.et/wp-content/uploads/2024/06/SBB902024-ASSET-CLASSIFICATION-AND-PROVISIONING.pdf)
   - [SMIB/4/2026](https://nbe.gov.et/wp-content/uploads/2026/03/DIRECTIVE-NO.-SMIB-4-2026-LICENSING-AND-SUPERVISION-OF-MICROINSURANCE-AGENTS-.pdf)
-- **Questions and labels:** no license has been chosen yet; the maintainer will decide.
+- **Questions, labels and code:** MIT license (`LICENSE` in the repository root).

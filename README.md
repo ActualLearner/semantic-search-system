@@ -59,8 +59,9 @@ The improvement (table 2):
     `data/text/`, including real OCR noise from a scanned directive.
 - **Questions:** 40, of three types: exact keyword (12), paraphrase (14) and
   technical/ambiguous (14).
-  - They were written **blind**, from the directive titles only, before anyone read the
-    text. That way they don't copy the directives' wording.
+  - They were written **blind**, from the directive titles only, without reading the
+    sections, and committed before labelling began. That way they don't copy the
+    directives' wording.
   - There are also 7 questions that no directive answers, kept aside.
 - **Labels:** 193 correct sections, decided by reading them, following `data/GUIDELINES.md`.
   Two logged pooling passes checked the systems' top results for answers the labels had
@@ -105,36 +106,95 @@ Lost context was the main failure, so three ideas were tried, each changing one 
   broken is too small to rule out luck (sign test p = 0.69).
 - Full results: `results/table2.md`. Write-up: `REPORT.md` section 6.
 
-## Run it
+## Setup
+
+Requirements: Python 3.12 or newer (the pinned numpy needs it), about 1.5 GB of disk for the
+environment, and a CPU (no GPU needed).
 
 ```bash
+git clone https://github.com/ActualLearner/semantic-search-system.git
+cd semantic-search-system
 python3 -m venv .venv
-.venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements.txt   # CPU-only PyTorch and the rest, a few minutes
+.venv/bin/python -m tests                    # all tests, about 10 s
+```
 
-.venv/bin/python search.py "how much money can i take out of the bank in one day"   # live demo, all 3 systems
-.venv/bin/python search.py            # build the indexes once, then ask question after question
-.venv/bin/python search.py "large exposure limit of a bank" --system improved -k 5
-.venv/bin/python evaluate.py          # table 1: results/table1.md and the per-question results
-.venv/bin/python evaluate.py --table2 # table 2, the improvement (~5 min on CPU)
-.venv/bin/python evaluate.py --table2 --depth 10   # the same with a re-ranker shortlist of 10
-.venv/bin/python evaluate.py --shortlist # how often MiniLM's top N holds a correct section
-.venv/bin/python -m tests.test_keyword_search   # our TF-IDF == scikit-learn's
-.venv/bin/python -m tests.test_similarity       # dot, length, cosine, top-k on hand-worked examples
-.venv/bin/python -m tests.test_semantic_search  # our averaged vectors == the library's
-.venv/bin/python -m tests.test_rerank           # our re-ranking order == the library's
-.venv/bin/python -m tests.test_hybrid           # RRF on a hand-worked example
-.venv/bin/python -m tests.test_metrics          # hit, reciprocal rank, sign test by hand
-.venv/bin/python -m src.pool          # pooling pass 1 worksheet (add --table2 for pass 2)
-.venv/bin/python -m src.corpus        # rebuild data/articles.jsonl from data/text/
-.venv/bin/python -m src.export_beir   # rebuild the BEIR-format copy in data/beir/
+On Windows, use `.venv\Scripts\python` instead of `.venv/bin/python`. The first run
+downloads the two models from Hugging Face (MiniLM and the re-ranker, about 90 MB each).
+After that, `export HF_HUB_OFFLINE=1` runs everything offline.
+
+## Usage
+
+Ask a question and see each system's top 3 (about 40 s to load, then a second or two
+per question):
+
+```bash
+.venv/bin/python search.py "large exposure limit of a bank"
+.venv/bin/python search.py                        # no question: load once, then keep asking
+.venv/bin/python search.py "..." --system improved -k 5   # one system, top 5
+```
+
+```
+== TF-IDF
+1. [0.279] SBB/96/2025:4.3  General Principles
+...
+== MiniLM
+1. [0.683] SBB/87/2024:9.1  Policies and Procedures for Monitoring Large Exposures
+...
+== MiniLM + reranker (with headers)
+1. [8.005] SBB/87/2024:4.1  Exposure Limits
+     4.1 The aggregate sum of all exposures directly or indirectly held by a bank to a
+     counterparty or a group of connected counterparties, shall at no time exceed twenty
+     five percent (25%) of the total capital of the bank.
+```
+
+TF-IDF and MiniLM scores are cosine similarities. The re-ranker's are its raw scores: no
+fixed range, higher means more relevant.
+
+Reproduce every result in `results/`:
+
+```bash
+.venv/bin/python evaluate.py                       # table 1 (about 40 s)
+.venv/bin/python evaluate.py --table2              # table 2, the improvement (about 5 min)
+.venv/bin/python evaluate.py --table2 --depth 10   # table 2 with a re-ranker shortlist of 10
+.venv/bin/python evaluate.py --shortlist           # how often MiniLM's top N holds a correct section
+```
+
+Rebuild the data from the extracted text (each gives the committed files back unchanged):
+
+```bash
+.venv/bin/python -m src.corpus        # data/articles.jsonl from data/text/
+.venv/bin/python -m src.export_beir   # the BEIR-format copy in data/beir/
+.venv/bin/python -m src.pool          # pooling worksheet, pass 1 (add --table2 for pass 2)
 ```
 
 - The extracted text (`data/text/`) and the documents (`data/articles.jsonl`) are
-  committed. Nothing is downloaded except the two models (MiniLM and the re-ranker), on
-  the first run. After that, `export HF_HUB_OFFLINE=1` runs everything offline.
+  committed, so nothing needs the original PDFs.
 - Nothing is random (no training, no sampling), so the same commands give the same
   scores. Only the timings change from run to run.
+
+## Repository layout
+
+```
+search.py              live demo: ask a question, see each system's top results
+evaluate.py            writes every table in results/
+src/
+  corpus.py            splits the directive text into 643 sections
+  dataset.py           loads sections and questions; the text each system reads
+  keyword_search.py    system A: TF-IDF
+  semantic_search.py   system B: MiniLM
+  similarity.py        dot product, length, cosine similarity, top-k (shared)
+  rerank.py            the improvement: cross-encoder re-ranking
+  hybrid.py            hybrid search (RRF), tested and not kept
+  systems.py           which systems each table compares
+  metrics.py           Hit Rate@3, MRR@3 and the sign test
+  pool.py              worksheets for checking labels (pooling)
+  export_beir.py       BEIR-format copy of the dataset
+tests/                 checks against scikit-learn, the library, and hand-worked examples
+data/                  directive text, sections, questions, labels, dataset card
+results/               tables 1 and 2, per-question results, failure analysis
+REPORT.md, REPORT.pdf  the short report
+```
 
 ## Limitations
 
@@ -166,7 +226,7 @@ Details are in `data/DATASET.md`.
 | How are the top 3 picked? | `src/similarity.py`: `top_k` (shared by both systems) |
 | How are Hit Rate@3 and MRR@3 computed? | `src/metrics.py`: `hit`, `reciprocal_rank`, `summarize` |
 | Is a difference real or luck? | `src/metrics.py`: `sign_test`; used by `evaluate.py: changes` |
-| What text does each system search? | `src/dataset.py`: `document_text` (shared, the one place to change for improvements) |
+| What text does each system search? | `src/dataset.py`: `document_text` (the section only), `text_with_header` (with its heading, table 2) |
 | How were the directives split into sections? | `src/corpus.py` (the design choices are in its docstring) |
 | Which directives, from where? | `data/sources.csv` (PDF links); the extracted text is in `data/text/` |
 | The questions and their correct sections? | `data/queries.jsonl` (unanswerable ones: `data/out_of_scope.jsonl`) |
@@ -177,4 +237,11 @@ Details are in `data/DATASET.md`.
 | Did the improvement help? | `results/table2.md`, `REPORT.md` section 6 |
 | Why a re-ranker shortlist of 20? | `results/shortlist.md` (MiniLM's top 20 holds a correct section for 39 of 40 questions), `results/table2_depth10.md`, `results/table2_depth30.md` |
 | Why did it fail? | `results/failures.md` |
-| Is our code correct? | `tests/test_keyword_search.py` (TF-IDF vs scikit-learn), `tests/test_similarity.py` (hand-worked examples), `tests/test_semantic_search.py` (averaging vs the library), `tests/test_rerank.py` (re-ranking vs the library), `tests/test_hybrid.py` and `tests/test_metrics.py` (hand-worked examples) |
+| Is our code correct? | `.venv/bin/python -m tests` runs them all: `tests/test_keyword_search.py` (TF-IDF vs scikit-learn), `tests/test_similarity.py` (hand-worked examples), `tests/test_semantic_search.py` (averaging vs the library), `tests/test_rerank.py` (re-ranking vs the library), `tests/test_hybrid.py` and `tests/test_metrics.py` (hand-worked examples) |
+
+## License
+
+The code, questions and labels are under the MIT license (`LICENSE`). The directive
+texts in `data/text/` and `data/articles.jsonl` were extracted from public documents
+issued by the National Bank of Ethiopia (nbe.gov.et; links to each PDF in
+`data/sources.csv`), which remain theirs and carry no stated license.
