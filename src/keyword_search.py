@@ -32,7 +32,8 @@ def count(items):
 
 
 class KeywordSearch:
-    name = "TF-IDF"
+    def __init__(self, name="TF-IDF"):
+        self.name = name  # shown in the results tables
 
     def fit(self, texts):
         """Work out each word's IDF from the sections, then make every section's TF-IDF vector."""

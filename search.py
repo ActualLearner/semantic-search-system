@@ -1,37 +1,45 @@
 """Live demo: ask a question, see each system's top results with scores.
 
     python search.py "can I keep dollars from my exports?"
-    python search.py "mobile money wallet limit" --system keyword -k 5
+    python search.py "large exposure limit of a bank" --system improved -k 5
     python search.py                 (no question: build the indexes once, then keep asking)
+
+Systems: keyword (TF-IDF), semantic (MiniLM), improved (MiniLM + reranker reading the
+headers, from table 2), or all three (the default).
+TF-IDF and MiniLM scores are cosines (0 to 1 here); the reranker's are its raw scores
+(no fixed range, higher = more relevant, below 0 = it leans "not relevant").
 """
 import argparse
 import textwrap
 
-from src.dataset import document_text, load_articles
+from src.dataset import document_text, load_articles, text_with_header
 from src.keyword_search import KeywordSearch
+from src.rerank import RerankedSearch
 from src.semantic_search import SemanticSearch
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("query", nargs="?", help="leave out to ask several questions in a row")
-    parser.add_argument("--system", choices=["keyword", "semantic", "both"], default="both")
+    parser.add_argument("--system", choices=["keyword", "semantic", "improved", "all"], default="all")
     parser.add_argument("-k", type=int, default=3)
     args = parser.parse_args()
 
     articles = load_articles()
-    texts = [document_text(a) for a in articles]
-    systems = []
-    if args.system in ("keyword", "both"):
-        systems.append(KeywordSearch())
-    if args.system in ("semantic", "both"):
-        systems.append(SemanticSearch())
-
-    for system in systems:
-        system.fit(texts)
+    sections = [document_text(a) for a in articles]
+    shown = []
+    if args.system in ("keyword", "all"):
+        shown.append(KeywordSearch().fit(sections))
+    if args.system in ("semantic", "improved", "all"):
+        minilm = SemanticSearch().fit(sections)  # the improved system needs it for its shortlist
+        if args.system != "improved":
+            shown.append(minilm)
+    if args.system in ("improved", "all"):
+        reranker = RerankedSearch(minilm, "MiniLM + reranker (with headers)")
+        shown.append(reranker.fit([text_with_header(a) for a in articles]))
 
     if args.query:
-        show(args.query, systems, articles, args.k)
+        show(args.query, shown, articles, args.k)
         return
     while True:  # the semantic index takes ~20 s to build, so build it once and reuse it
         try:
@@ -39,7 +47,7 @@ def main():
         except (EOFError, KeyboardInterrupt):
             break
         if query:
-            show(query, systems, articles, args.k)
+            show(query, shown, articles, args.k)
 
 
 def show(query, systems, articles, k):

@@ -26,9 +26,18 @@ def load_queries():
 
 
 def document_text(article):
-    """The text BOTH systems index for one document.
-
-    Shared code: an improvement that changes what gets indexed (cleaning, headers,
-    splitting) changes it here, once, for both systems.
-    """
+    """The text both systems index for one document in table 1: the section's own words only."""
     return article["text"]
+
+
+def text_with_header(article):
+    """The same section, with its directive title and article heading written in front:
+
+        SBB/87/2024 LARGE EXPOSURES > Exposure Limits
+        4.1 The aggregate sum of all exposures ... shall at no time exceed twenty five
+        percent (25%) of the total capital of the bank.
+
+    On its own, this section never says "large exposure": those words are only in the
+    title above it. The header puts them back. Used in table 2, the improvement.
+    """
+    return f"{article['directive_title']} > {article['heading']}\n{article['text']}"

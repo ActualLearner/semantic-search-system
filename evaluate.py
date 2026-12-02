@@ -1,6 +1,10 @@
-"""Run both systems on every labelled question and write the comparison table.
+"""Run the systems on every labelled question and write the comparison tables.
 
     python evaluate.py            -> results/table1.md, results/per_query_table1.md/.jsonl
+    python evaluate.py --table2   -> results/table2.md, results/per_query_table2.md/.jsonl
+
+Table 1 is TF-IDF vs MiniLM, as the task asks. Table 2 is the improvement: every row
+changes one thing (see src/systems.py), and is compared with MiniLM question by question.
 
 Hit Rate@3 and MRR@3 are computed per question, then averaged overall and per
 question type (exact keyword / paraphrase / technical-ambiguous).
@@ -9,10 +13,10 @@ import argparse
 import json
 import time
 
-from src.dataset import ROOT, document_text, load_articles, load_queries
-from src.keyword_search import KeywordSearch
-from src.metrics import hit, reciprocal_rank, summarize
-from src.semantic_search import SemanticSearch
+from src import systems as tables
+from src.dataset import ROOT, load_articles, load_queries
+from src.metrics import hit, reciprocal_rank, sign_test, summarize
+from src.rerank import DEPTH
 
 K = 3
 TYPES = ["exact", "paraphrase", "technical"]
@@ -56,6 +60,26 @@ def table(rows, systems):
     return "\n".join(lines)
 
 
+def changes(rows, systems, latency, baseline="MiniLM"):
+    """Question by question against the baseline: which misses became hits (fixed), which
+    hits became misses (broken), and whether that split could be luck (sign test)."""
+    base = {r["id"]: r for r in rows if r["system"] == baseline}
+    lines = [f"Compared with {baseline}, question by question (a question is fixed if it was a miss and is now a hit):", "",
+             "| System | Fixed | Broken | Sign test p | Ranked higher / lower | Search time per question | Fixed questions | Broken questions |",
+             "|---|---|---|---|---|---|---|---|"]
+    for s in systems:
+        if s.name == baseline:
+            continue
+        mine = [r for r in rows if r["system"] == s.name]
+        fixed = [r["id"] for r in mine if r["hit"] and not base[r["id"]]["hit"]]
+        broken = [r["id"] for r in mine if base[r["id"]]["hit"] and not r["hit"]]
+        higher = sum(r["rr"] > base[r["id"]]["rr"] for r in mine)  # first correct section moved up
+        lower = sum(r["rr"] < base[r["id"]]["rr"] for r in mine)
+        lines.append(f"| {s.name} | {len(fixed)} | {len(broken)} | {sign_test(len(fixed), len(broken)):.2f} "
+                     f"| {higher} / {lower} | {latency[s.name]:.0f} ms | {', '.join(fixed) or '-'} | {', '.join(broken) or '-'} |")
+    return "\n".join(lines)
+
+
 def per_query(rows, systems):
     """Readable list: every question, its correct sections, and what each system returned."""
     out = []
@@ -73,29 +97,41 @@ def per_query(rows, systems):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--name", default="table1", help="output name, e.g. table2 after an improvement")
+    parser.add_argument("--table2", action="store_true", help="run the improvement (table 2) instead of table 1")
+    parser.add_argument("--depth", type=int, default=DEPTH, help=f"table 2: how many MiniLM results the reranker re-reads (default {DEPTH})")
     args = parser.parse_args()
 
     articles = load_articles()
     # Hit Rate and MRR need a correct answer; the unanswerable questions are in data/out_of_scope.jsonl
     queries = [q for q in load_queries() if q["relevant"]]
-    texts = [document_text(a) for a in articles]
+    if args.table2:
+        name = "table2" if args.depth == DEPTH else f"table2_depth{args.depth}"
+        pairs = tables.table2(articles, args.depth)
+    else:
+        name = "table1"
+        pairs = tables.table1(articles)
 
-    systems, timings = [KeywordSearch(), SemanticSearch()], {}
-    for s in systems:
+    systems, timings = [], {}
+    for system, texts in pairs:
         start = time.perf_counter()
-        s.fit(texts)
-        timings[s.name] = time.perf_counter() - start
+        system.fit(texts)
+        timings[system.name] = time.perf_counter() - start
+        systems.append(system)
 
     rows, latency = run(systems, articles, queries)
     RESULTS.mkdir(exist_ok=True)
-    summary = (f"# {args.name}\n\n{len(articles)} documents, {len(queries)} labelled questions, k = {K}.\n"
+    summary = (f"# {name}\n\n{len(articles)} documents, {len(queries)} labelled questions, k = {K}.\n"
                f"Index build time: " + ", ".join(f"{n} {t:.1f} s" for n, t in timings.items()) + "\n"
                f"Search time per question: " + ", ".join(f"{n} {t:.1f} ms" for n, t in latency.items()) + "\n\n"
                + table(rows, systems) + "\n")
-    (RESULTS / f"{args.name}.md").write_text(summary)
-    (RESULTS / f"per_query_{args.name}.md").write_text(per_query(rows, systems))
-    with open(RESULTS / f"per_query_{args.name}.jsonl", "w") as f:
+    if args.table2:
+        summary += "\n" + changes(rows, systems, latency) + "\n"
+        # The control: the same reranker on the same shortlist, so the only difference is the header.
+        with_headers = [s for s in systems if s.name == "MiniLM + reranker (with headers)"]
+        summary += "\n" + changes(rows, with_headers, latency, baseline="MiniLM + reranker (section only)") + "\n"
+    (RESULTS / f"{name}.md").write_text(summary)
+    (RESULTS / f"per_query_{name}.md").write_text(per_query(rows, systems))
+    with open(RESULTS / f"per_query_{name}.jsonl", "w") as f:
         f.writelines(json.dumps(r) + "\n" for r in rows)
     print(summary)
 

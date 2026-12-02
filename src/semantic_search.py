@@ -26,9 +26,8 @@ def average(vectors):
 
 
 class SemanticSearch:
-    name = "MiniLM"
-
-    def __init__(self, model_name=MODEL):
+    def __init__(self, model_name=MODEL, name="MiniLM"):
+        self.name = name  # shown in the results tables
         self.model = SentenceTransformer(model_name, device="cpu")
 
     def embed(self, texts):
