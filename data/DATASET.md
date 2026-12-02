@@ -118,12 +118,12 @@ not include the directive title or article heading; those are separate fields.
   full and searching all eight directives by hand with several wordings, before either
   search system was run. The result is in `data/notes/labels_before_pooling.jsonl`
   (191 labels).
-- **One pooling pass** (`python -m src.pool`, log in `data/notes/pooling_log.md`):
+- **Pooling pass 1** (`python -m src.pool`, log in `data/notes/pooling_log.md`):
   - Both systems were run on all 47 questions. Each system's top 5 unlabelled sections
     (329 pairs) were judged by reading them.
   - 4 were added and 325 rejected. 3 existing labels were removed as clear errors (n15:
     repayment-approval sections and a pure pointer).
-  - The result is 192 labels.
+  - The result after pass 1 is 192 labels.
   - No out-of-scope question had a relevant section in either system's top 5.
 - **Pooling pass 2** (`python -m src.pool --table2`), before table 2 was scored:
   - The five new systems of table 2 were run on all 47 questions. Every section in their

@@ -56,7 +56,8 @@ def fitted(pairs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--labels", default=str(BLIND_LABELS), help="question file with the labels to pool against")
-    parser.add_argument("--table2", action="store_true", help="pass 2: the table-2 systems' top 3, minus everything pass 1 judged")
+    parser.add_argument("--table2", action="store_true",
+                        help="pass 2: the table-2 systems' top 3, minus everything pass 1 judged")
     args = parser.parse_args()
 
     articles = load_articles()
@@ -72,7 +73,8 @@ def main():
             judged[q["id"]] |= set(found)
         new = fitted(tables.table2(articles))[2:]  # rows 1-2 of table 2 are TF-IDF and MiniLM again
         results = pool(new, articles, queries, POOL2_DEPTH, judged)
-        depth, worksheet, title = POOL2_DEPTH, WORKSHEET2, f"pass 2: top {POOL2_DEPTH} of each table-2 system, minus everything pass 1 judged"
+        depth, worksheet = POOL2_DEPTH, WORKSHEET2
+        title = f"pass 2: top {POOL2_DEPTH} of each table-2 system, minus everything pass 1 judged"
 
     n = sum(len(found) for _, found in results)
     per_system = Counter(hit.split(" #")[0] for _, found in results for hits in found.values() for hit in hits)

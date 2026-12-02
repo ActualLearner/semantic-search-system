@@ -69,8 +69,10 @@ def changes(rows, systems, latency, baseline="MiniLM"):
     """Question by question against the baseline: which misses became hits (fixed), which
     hits became misses (broken), and whether that split could be luck (sign test)."""
     base = {r["id"]: r for r in rows if r["system"] == baseline}
-    lines = [f"Compared with {baseline}, question by question (a question is fixed if it was a miss and is now a hit):", "",
-             "| System | Fixed | Broken | Sign test p | Ranked higher / lower | Search time per question | Fixed questions | Broken questions |",
+    lines = [f"Compared with {baseline}, question by question "
+             "(a question is fixed if it was a miss and is now a hit):", "",
+             "| System | Fixed | Broken | Sign test p | Ranked higher / lower | Search time per question "
+             "| Fixed questions | Broken questions |",
              "|---|---|---|---|---|---|---|---|"]
     for s in systems:
         if s.name == baseline:
@@ -80,8 +82,9 @@ def changes(rows, systems, latency, baseline="MiniLM"):
         broken = [r["id"] for r in mine if base[r["id"]]["hit"] and not r["hit"]]
         higher = sum(r["rr"] > base[r["id"]]["rr"] for r in mine)  # first correct section moved up
         lower = sum(r["rr"] < base[r["id"]]["rr"] for r in mine)
-        lines.append(f"| {s.name} | {len(fixed)} | {len(broken)} | {sign_test(len(fixed), len(broken)):.2f} "
-                     f"| {higher} / {lower} | {latency[s.name]:.0f} ms | {', '.join(fixed) or '-'} | {', '.join(broken) or '-'} |")
+        p = sign_test(len(fixed), len(broken))
+        lines.append(f"| {s.name} | {len(fixed)} | {len(broken)} | {p:.2f} | {higher} / {lower} "
+                     f"| {latency[s.name]:.0f} ms | {', '.join(fixed) or '-'} | {', '.join(broken) or '-'} |")
     return "\n".join(lines)
 
 
@@ -100,6 +103,10 @@ def shortlist(minilm, articles, queries):
     return "\n".join(lines) + "\n"
 
 
+def bold(text):
+    return f"**{text}**"
+
+
 def per_query(rows, systems):
     """Readable list: every question, its correct sections, and what each system returned."""
     out = []
@@ -108,8 +115,8 @@ def per_query(rows, systems):
         first = group[0]
         out.append(f"### {qid} ({first['type']}): {first['query']}\nCorrect: {', '.join(first['relevant'])}\n")
         for r in group:
-            got = ", ".join(f"{'**' if d in first['relevant'] else ''}{d}{'**' if d in first['relevant'] else ''} ({s:.3f})"
-                            for d, s in r["top"])
+            # correct sections in bold: **FXD/01/2024:6.5** (0.644)
+            got = ", ".join(f"{bold(d) if d in first['relevant'] else d} ({s:.3f})" for d, s in r["top"])
             out.append(f"- {r['system']}: {'HIT' if r['hit'] else 'MISS'} (RR {r['rr']:.2f}) - {got}")
         out.append("")
     return "\n".join(out)
@@ -118,8 +125,10 @@ def per_query(rows, systems):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--table2", action="store_true", help="run the improvement (table 2) instead of table 1")
-    parser.add_argument("--depth", type=int, default=DEPTH, help=f"table 2: how many MiniLM results the reranker re-reads (default {DEPTH})")
-    parser.add_argument("--shortlist", action="store_true", help="count how often MiniLM's top N holds a correct section")
+    parser.add_argument("--depth", type=int, default=DEPTH,
+                        help=f"table 2: how many MiniLM results the reranker re-reads (default {DEPTH})")
+    parser.add_argument("--shortlist", action="store_true",
+                        help="count how often MiniLM's top N holds a correct section")
     args = parser.parse_args()
 
     articles = load_articles()

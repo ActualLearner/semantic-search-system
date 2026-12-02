@@ -67,7 +67,7 @@ The improvement (table 2):
   missed: TF-IDF's and MiniLM's top 5 (329 pairs), then the new systems' top 3 (91 pairs).
   The dataset card is `data/DATASET.md`, and a BEIR-format copy is in `data/beir/`.
 
-## Results (table 1, no improvements)
+## Results (table 1, before any improvement)
 
 | System | Hit Rate@3 | MRR@3 |
 |---|---|---|
