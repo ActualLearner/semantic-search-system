@@ -16,7 +16,7 @@ section together with its header raised Hit Rate@3 to 0.82 and MRR@3 to 0.73, at
 twelve times the search time. On 40 questions this gain is too small to be confirmed
 statistically.
 
-## 1. Task and domain
+## 1. Task
 
 The task is to build a keyword search (TF-IDF vectors compared with cosine similarity) and
 a semantic search (embeddings from a pretrained sentence-transformers model, also compared
@@ -26,7 +26,7 @@ Ethiopian banking regulation, where people ask in everyday words ("how much mone
 take out of the bank in one day") about rules written in regulatory language ("maximum
 cash withdrawal limit ... for a natural person").
 
-## 2. Dataset
+## 2. Dataset description
 
 Eight National Bank of Ethiopia directives (foreign exchange, interest rates, cash
 withdrawal limits, large exposures, related-party transactions, foreign exchange exposure,
@@ -54,14 +54,14 @@ TF-IDF weights each word of a section by its count in the section times
 ln((1 + N) / (1 + n)) + 1, where N = 643 is the number of sections and n the number that
 contain the word, so rare words count more. MiniLM splits a text into word pieces (at most
 256), passes them through six transformer layers, and averages the resulting vectors into
-one vector of 384 numbers. Both systems score every section with the same cosine
-similarity, a·b / (|a| |b|), and return the three highest. Only the transformer models come
-from a library. The rest is plain Python, checked by tests against scikit-learn, against
-the library's own outputs and against hand-worked examples. A search takes about 11 ms with
-TF-IDF and 120 ms with MiniLM on a CPU. Every table can be regenerated with the commands in
-the README.
+one vector of 384 numbers. Both systems embed or weight every section once, encode
+the question the same way, score every section with the same cosine similarity,
+a·b / (|a| |b|), and return the top three sections with their scores. Only the transformer
+models come from a library. The rest is plain Python, checked by tests against
+scikit-learn, against the library's own outputs and against hand-worked examples. A search
+takes about 11 ms with TF-IDF and 120 ms with MiniLM on a CPU.
 
-## 4. Results
+## 4. Evaluation results
 
 Hit Rate@3 is the share of questions with a correct section in the top three. MRR@3 is the
 mean of 1/r, where r is the rank of the first correct section (0 if none is in the top
@@ -85,8 +85,8 @@ titles and headings, which neither system searches.
 
 ## 5. Failure analysis
 
-Every miss was read and assigned one main cause. Four cases are written up in full in
-`results/failures.md`.
+Every miss was read and assigned one main cause. The table below counts the causes; two
+cases are then examined in detail, one for each system.
 
 Causes of the baseline misses (number of questions).
 
@@ -99,19 +99,43 @@ Causes of the baseline misses (number of questions).
 | A neighbouring section ranks above the answer | 1 | 0 |
 | Total | 19 | 9 |
 
-Lost context is the main failure of both systems. The question "large exposure limit of a
-bank" is answered by section 4.1 of the Large Exposures directive ("... shall at no time
-exceed twenty five percent (25%) of the total capital of the bank"), which never says
-"large exposure": those words are only in the directive's title. Neither system can say
-that a question is not covered. MiniLM's best score on one unanswerable question (0.63) is
+*Case 1: lost context, both systems miss.* Query: "large exposure limit of a bank" (exact).
+Expected: section 4.1 of the Large Exposures directive, "The aggregate sum of all exposures
+... shall at no time exceed twenty five percent (25%) of the total capital of the bank".
+TF-IDF returned 4.3 of the foreign exchange exposure directive (a general duty to comply
+with a limit), a blank monthly report form, and the exemptions from the large exposure
+limit. MiniLM returned two policy sections of the Large Exposures directive and the
+related-party limit (section 4.2 of another directive). Why: the answer never says "large
+exposure" or "limit"; those words are only in the directive title ("Large Exposures") and
+the article heading ("Exposure Limits"), and neither system searches them. The
+related-party limit is almost the same sentence, with "related parties" in place of
+"counterparty", so without the title the two are nearly indistinguishable. Possible fix:
+give the systems the directive title and article heading of each section (section 6).
+
+*Case 2: different words, keyword search misses.* Query: "i have a small shop in my
+village, can i sell insurence for an insurance company" (paraphrase). Expected: the
+sections on licensing microinsurance agents (for example 4.3 and 4.5 of the microinsurance
+directive). TF-IDF returned a foreign exchange rule on re-insurance premiums, a rule on
+small export items and a rule on exporters' retention accounts. MiniLM returned the two
+licensing sections at ranks 1 and 2. Why: TF-IDF needs shared words. "Insurence" is
+misspelled and matches nothing, "insurance" matches the re-insurance rule, and "small"
+matches "small export items", while the answer speaks of a "microinsurance agent" and a
+"licence". MiniLM places "sell insurance for an insurance company" close to "act as a
+microinsurance agent". Possible fix: semantic search solves it; a keyword system would need
+spelling correction and synonym expansion.
+
+Lost context is the main failure of both systems, and the only large one for MiniLM.
+Neither system can say that a question is not covered. MiniLM's best score on one unanswerable question (0.63) is
 at least as high as its best score on 25 of the 40 answerable questions, so no single
 score threshold can separate them.
 
-## 6. Improvement
+## 6. Chosen improvement
 
 Lost context is the target, and every section already stores its directive title and
-article heading. Two ways of using them were tested, together with hybrid search. Each
-variant changes one thing and runs on the same questions and labels. "Fixed" and "broken"
+article heading. Two ways of using them were tested, together with hybrid search, one of
+the task's suggested improvements. The chosen improvement is re-ranking, also one of the
+task's options, with the header added as our own extension. Each variant changes one thing
+and runs on the same questions and relevance labels as Table 1. "Fixed" and "broken"
 count the questions that change from miss to hit, and from hit to miss, relative to MiniLM.
 
 Table 2. Improvement experiments, compared with MiniLM.
@@ -141,8 +165,9 @@ systems fail on different questions; here MiniLM already answers 12 of TF-IDF's 
 questions but in its top 3 for only 31, so the problem is ordering. A cross-encoder
 (ms-marco-MiniLM-L6-v2) reads the question and one section together, as one text, and
 outputs a relevance score. This needs one model run per pair, so it only re-orders
-MiniLM's top 20, which is still built from the plain sections. Given each section with its
-header, it reached 33 of 40 (Hit Rate@3 0.82, MRR@3 0.73), and the four questions it fixed
+MiniLM's top 20, which is still built from the plain sections. This retrieve-then-re-rank
+design is the one recommended in the sentence-transformers documentation. Given each
+section with its header, it reached 33 of 40 (Hit Rate@3 0.82, MRR@3 0.73), and the four questions it fixed
 are all lost-context misses. A control isolates the header: the same re-ranker reading the
 section alone reached 29 of 40, and adding the header with nothing else changed fixed four
 more questions and broke none. Shortlists of 10 and 30 give 33 and 32 of 40. Exact and
@@ -150,22 +175,22 @@ technical questions improved (0.83 to 0.92 and 0.79 to 0.93), but paraphrases fe
 to 0.64). The re-ranker was trained on web search questions and matches wording more
 literally: both questions it broke are paraphrases, one of them misspelled.
 
-The gain is small. Four questions fixed against two broken gives p = 0.69, so its size
-could be chance. The evidence that the mechanism is real is which questions moved, together
-with the control. The cost is a search about twelve times slower on a CPU (127 ms to
-1,599 ms per question). The re-ranker reading the header is kept. The main finding is that
-where the context is placed matters: the same header hurt when it was averaged into
-MiniLM's vector and helped when the re-ranker read it next to the question.
+Did it help? Modestly. Four questions fixed against two broken gives p = 0.69, so the size
+of the gain could be chance; the evidence that the mechanism is real is which questions
+moved, together with the control. Why: the header is read next to the question instead of
+being averaged into a stored vector, so it confirms the topic while the section's own words
+still separate sibling sections. Trade-offs: a search about twelve times slower on a CPU
+(127 ms to 1,599 ms per question) and weaker results on everyday wording.
 
 ## 7. Conclusions
 
-Semantic search clearly outperforms keyword search on this collection (31 against 21 of 40
-questions, p = 0.013), even on questions that use the exact terms, because in regulatory
-text those terms sit in titles and headings. The main remaining failure is lost context. A
-re-ranker that reads the header fixes the targeted questions (31 to 33 of 40) at a cost in
-speed and in robustness to everyday wording, while hybrid search cost four questions here.
-Forty questions were enough to establish a large difference but not a small one; counting
-which questions changed, and why, said more than the averages.
+Semantic search clearly outperforms keyword search on this collection, even on questions
+that use the exact terms, because in regulatory text those terms sit in titles and
+headings. Its main failure is lost context, and fixing it depends on where the context
+goes: the same header hurt when averaged into MiniLM's vector and helped when a re-ranker
+read it next to the question. Hybrid search is not an improvement by default; it needs two
+comparably good systems. Forty questions were enough to establish a large difference but
+not a small one; counting which questions changed, and why, said more than the averages.
 
 The work is limited by a single annotator, pools drawn from the systems being compared,
 OCR errors in one directive, and the lack of any "not covered" answer. Next steps are to
