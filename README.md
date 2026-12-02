@@ -176,24 +176,29 @@ Rebuild the data from the extracted text (each gives the committed files back un
 ## Repository layout
 
 ```
-search.py              live demo: ask a question, see each system's top results
-evaluate.py            writes every table in results/
-src/
-  corpus.py            splits the directive text into 643 sections
-  dataset.py           loads sections and questions; the text each system reads
-  keyword_search.py    system A: TF-IDF
-  semantic_search.py   system B: MiniLM
-  similarity.py        dot product, length, cosine similarity, top-k (shared)
-  rerank.py            the improvement: cross-encoder re-ranking
-  hybrid.py            hybrid search (RRF), tested and not kept
-  systems.py           which systems each table compares
-  metrics.py           Hit Rate@3, MRR@3 and the sign test
-  pool.py              worksheets for checking labels (pooling)
-  export_beir.py       BEIR-format copy of the dataset
-tests/                 checks against scikit-learn, the library, and hand-worked examples
-data/                  directive text, sections, questions, labels, dataset card
-results/               tables 1 and 2, per-question results, failure analysis
-REPORT.md, REPORT.pdf  the short report
+search.py               live demo: ask a question, see each system's top results
+evaluate.py             writes every table in results/
+
+src/                    the code, grouped by role:
+  searching:
+    keyword_search.py   system A: TF-IDF
+    semantic_search.py  system B: MiniLM
+    rerank.py           the improvement: cross-encoder re-ranking of MiniLM's top 20
+    hybrid.py           hybrid search (RRF), tested and not kept
+    similarity.py       dot product, length, cosine similarity, top-k (shared by all)
+  evaluating:
+    systems.py          which systems each table compares
+    metrics.py          Hit Rate@3, MRR@3 and the sign test
+  building the dataset:
+    corpus.py           splits the directive text into 643 sections
+    dataset.py          loads sections and questions; the text each system reads
+    pool.py             lists the systems' top results nobody has judged yet (label checking)
+    export_beir.py      writes the BEIR-format copy
+
+tests/                  checks against scikit-learn, the library, and hand-worked examples
+data/                   directive text, sections, questions, labels, dataset card, notes
+results/                tables 1 and 2, per-question results, failure analysis
+REPORT.md, REPORT.pdf   the short report
 ```
 
 ## Limitations

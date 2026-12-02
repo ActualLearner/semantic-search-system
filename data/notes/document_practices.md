@@ -69,7 +69,8 @@ datasets are documented. Each point says what we do with it here.
   - a section counts as relevant if any part of it answers the question, so one question
     can have several relevant sections;
   - after a run, any top-3 document that was never judged is a hole: report the count.
-  - The labeller never writes the questions, which avoids question/label leakage.
+  - Questions are written first, from the directive titles only, and committed before labelling
+    begins, so the labels can't shape the questions.
 
 ## 6. Ship a datasheet / dataset card with the data
 
