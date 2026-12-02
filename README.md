@@ -1,9 +1,9 @@
-# semantic-search-project
+# semantic-search-system
 
 Keyword search (TF-IDF) vs semantic search (sentence-transformers) over **real National
 Bank of Ethiopia (NBE) directives**, evaluated with Hit Rate@3 and MRR@3, with the
 failures analysed and an improvement chosen from them: a re-ranker that reads each
-section's heading. The write-up is in `REPORT.md`.
+section's heading. The short report is `REPORT.md` (also as `REPORT.pdf`).
 
 ## The problem
 
@@ -118,6 +118,7 @@ python3 -m venv .venv
 .venv/bin/python evaluate.py          # table 1: results/table1.md and the per-question results
 .venv/bin/python evaluate.py --table2 # table 2, the improvement (~5 min on CPU)
 .venv/bin/python evaluate.py --table2 --depth 10   # the same with a re-ranker shortlist of 10
+.venv/bin/python evaluate.py --shortlist # how often MiniLM's top N holds a correct section
 .venv/bin/python -m tests.test_keyword_search   # our TF-IDF == scikit-learn's
 .venv/bin/python -m tests.test_similarity       # dot, length, cosine, top-k on hand-worked examples
 .venv/bin/python -m tests.test_semantic_search  # our averaged vectors == the library's
@@ -155,7 +156,7 @@ Details are in `data/DATASET.md`.
 
 | Question | Answer |
 |---|---|
-| The short report? | `REPORT.md` |
+| The short report? | `REPORT.md`, or `REPORT.pdf` |
 | How is TF-IDF computed? | `src/keyword_search.py`: `KeywordSearch.fit` (idf), `tfidf` (tf × idf, stored as {word: weight}) |
 | How does semantic search work? | `src/semantic_search.py`: `SemanticSearch.embed` (MiniLM's word-piece vectors, averaged by `average`) |
 | How does the improvement work? | `src/rerank.py`: `RerankedSearch.search` (MiniLM's top 20, re-scored by a cross-encoder); the header is `src/dataset.py: text_with_header` |
@@ -174,5 +175,6 @@ Details are in `data/DATASET.md`.
 | What is the dataset, and its limits? | `data/DATASET.md` |
 | What did each system return for each question? | `results/per_query_table1.md`, `results/per_query_table2.md` |
 | Did the improvement help? | `results/table2.md`, `REPORT.md` section 6 |
+| Why a re-ranker shortlist of 20? | `results/shortlist.md` (MiniLM's top 20 holds a correct section for 39 of 40 questions), `results/table2_depth10.md`, `results/table2_depth30.md` |
 | Why did it fail? | `results/failures.md` |
 | Is our code correct? | `tests/test_keyword_search.py` (TF-IDF vs scikit-learn), `tests/test_similarity.py` (hand-worked examples), `tests/test_semantic_search.py` (averaging vs the library), `tests/test_rerank.py` (re-ranking vs the library), `tests/test_hybrid.py` and `tests/test_metrics.py` (hand-worked examples) |
