@@ -17,7 +17,7 @@ Practices from IR test-collection research, and how this collection uses them.
 
 4. **Do not let one system choose what gets judged.** BEIR found that many of its datasets have a lexical bias: TF-IDF or BM25 picked the candidates for annotation. On TREC-COVID, 6.4% of BM25's top-10 hits were unjudged, against 14.4% for ANCE. Once those gaps were judged, ANCE's nDCG@10 rose from 0.654 to 0.735.
    - https://arxiv.org/abs/2104.08663
-   - *Here:* labels are made by hand before any run. A later pooling pass takes the top results of **both** systems, and every label it adds is logged.
+   - *Here:* labels were made by hand before any run. Two pooling passes then judged the systems' top results (TF-IDF and MiniLM, then the table-2 systems), and every label they added is logged.
 
 5. **Unanswerable questions should be near misses.** SQuAD 2.0 wrote unanswerable questions "designed to look similar to answerable ones" and on the same topic. Off-topic ones would be easy to spot by word overlap alone.
    - https://arxiv.org/abs/1806.03822

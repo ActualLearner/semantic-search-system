@@ -22,7 +22,7 @@
 ## Duplicates and near-duplicates
 - **Same or nearly the same text in two places** (an amendment repeating the original, or two directives sharing a clause): label every copy 1. Do not pick one.
 - **Paired queries** (an exact and a paraphrase of the same need, e.g. q01/q08) are intentional. Their labels should match unless the wording really changes the need. If they differ, write down why.
-- **Two queries asking the same thing in near-identical words:** keep the earlier one and move the later one to `queries_dropped.jsonl` with a `dropped` reason.
+- **Two queries asking the same thing in near-identical words:** keep the earlier one and move the later one to `queries_dropped.jsonl` with a `dropped` reason (no question was dropped, so that file does not exist).
 
 ## Out-of-scope (unanswerable) questions
 - A question is out-of-scope only if **no** section in the collection gets a 1. These go in `out_of_scope.jsonl` with `relevant: []`.

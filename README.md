@@ -36,15 +36,15 @@ The improvement (table 2):
 ```
 
 - **Only the transformers come from a library** (MiniLM, and the re-ranker of the
-  improvement). Everything else is plain Python we wrote: TF-IDF, averaging MiniLM's
+  improvement). Everything else is written by hand in plain Python: TF-IDF, averaging MiniLM's
   word-piece vectors into one vector per text, the dot product, vector length, cosine
   similarity, top-k, the metrics, the sign test, hybrid search (RRF) and the re-ranking
   step. The search code uses no numpy.
 - **System A** is TF-IDF. A test checks that its scores equal scikit-learn's
   `TfidfVectorizer`.
 - **System B** is the pretrained `all-MiniLM-L6-v2` (sentence-transformers): 384 numbers
-  per text, run on CPU. The library turns a text into one vector per word piece; we
-  average them. A test checks that our average points the same way as the library's.
+  per text, run on CPU. The library turns a text into one vector per word piece, and the
+  code averages them. A test checks that this average points the same way as the library's.
 - **Both systems score with one cosine similarity function** (`src/similarity.py`).
 - Both systems search the same text, made by one shared function. A change to what gets
   indexed applies to both systems at once.
@@ -242,7 +242,7 @@ Details are in `data/DATASET.md`.
 | Did the improvement help? | `results/table2.md`, `REPORT.md` section 6 |
 | Why a re-ranker shortlist of 20? | `results/shortlist.md` (MiniLM's top 20 holds a correct section for 39 of 40 questions), `results/table2_depth10.md`, `results/table2_depth30.md` |
 | Why did it fail? | `results/failures.md` |
-| Is our code correct? | `.venv/bin/python -m tests` runs them all: `tests/test_keyword_search.py` (TF-IDF vs scikit-learn), `tests/test_similarity.py` (hand-worked examples), `tests/test_semantic_search.py` (averaging vs the library), `tests/test_rerank.py` (re-ranking vs the library), `tests/test_hybrid.py` and `tests/test_metrics.py` (hand-worked examples) |
+| How is the code tested? | `.venv/bin/python -m tests` runs them all: `tests/test_keyword_search.py` (TF-IDF vs scikit-learn), `tests/test_similarity.py` (hand-worked examples), `tests/test_semantic_search.py` (averaging vs the library), `tests/test_rerank.py` (re-ranking vs the library), `tests/test_hybrid.py` and `tests/test_metrics.py` (hand-worked examples) |
 
 ## License
 

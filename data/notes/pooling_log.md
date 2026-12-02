@@ -9,7 +9,7 @@ Two pooling passes, both run after the labels were written by reading the direct
 - Blind labels: `data/notes/labels_before_pooling.jsonl` (40 questions, 191 labels, sha256 `ac002e1e598fc100...`), written before either system was run on any question.
 - `python -m src.pool` ran TF-IDF and MiniLM on all 47 questions (40 labelled + 7 out-of-scope) and listed each system's top 5 sections that were not labelled (`data/notes/pool_candidates.md`, with full text).
 - Each candidate was judged by reading it, with the rule in `data/GUIDELINES.md`: 1 if a user pointed to it would be satisfied, fully or in part; 0 if only on the same topic.
-- Disclosure: while checking the corpus build (phase 1, before any labelling) one demo search was run: "how much birr can a traveller carry when leaving ethiopia". It is close to q13. Its output (FXD 22.6, FIS 4.2, FXD A5:2.2, FXD A4:9.2#2) was seen before q13 was labelled; q13 was still labelled by reading article 22 and Annexes Three and Four in full.
+- Disclosure: while checking the corpus build, before any labelling, one demo search was run: "how much birr can a traveller carry when leaving ethiopia". It is close to q13. Its output (FXD 22.6, FIS 4.2, FXD A5:2.2, FXD A4:9.2#2) was seen before q13 was labelled; q13 was still labelled by reading article 22 and Annexes Three and Four in full.
 
 ## Totals
 
@@ -36,7 +36,7 @@ Labels per question after pooling: min 1, median 4, max 15.
 
 ## Removed
 
-Asked to re-check the question with the most labels (n15, 18 labels) against the "a user would be satisfied" rule, three labels were on-topic but did not answer it:
+A re-check of the question with the most labels (n15, 18 labels) against the "a user would be satisfied" rule found three labels that were on topic but did not answer it:
 
 | Question | Section | Reason |
 |---|---|---|

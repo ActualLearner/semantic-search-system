@@ -27,7 +27,7 @@ datasets are documented. Each point says what we do with it here.
 - **DPR** prepends the article title to each passage, but as a modelling choice ("Each
   passage is also prepended with the title of the Wikipedia article").
 - **Here:** `directive_title`, `heading` (article) and `annex` are fields; `text` is only
-  the section's own words. Prepending them is a later experiment, measured on its own.
+  the section's own words. Prepending them is tested as a separate experiment (table 2).
 
 ## 3. Ids that are stable and show where the passage came from
 
@@ -47,8 +47,8 @@ datasets are documented. Each point says what we do with it here.
 - **TREC** qrels are `TOPIC ITERATION DOCUMENT# RELEVANCY`, ITERATION "almost always zero":
   <https://trec.nist.gov/data/qrels_eng/>
 - **Here:** `data/articles.jsonl` maps directly to BEIR (`id` -> `_id`, `text` -> `text`,
-  title left empty on purpose). When the labels are final, export them as a BEIR qrels TSV
-  as well, so any BEIR-compatible tool can score the collection.
+  `title` = "directive: heading"). `src/export_beir.py` writes the corpus, queries and a
+  BEIR qrels TSV to `data/beir/`, so any BEIR-compatible tool can score the collection.
 
 ## 5. Labels: judge every candidate, and know what pooling misses
 
@@ -68,7 +68,8 @@ datasets are documented. Each point says what we do with it here.
     not just the top-k of TF-IDF or MiniLM;
   - a section counts as relevant if any part of it answers the question, so one question
     can have several relevant sections;
-  - after a run, any top-3 document that was never judged is a hole: report the count.
+  - after a run, any top-3 document that was never judged is a hole. Pooling pass 2 judged
+    every such hole of the table-2 systems before they were scored.
   - Questions are written first, from the directive titles only, and committed before labelling
     begins, so the labels can't shape the questions.
 
@@ -81,7 +82,7 @@ datasets are documented. Each point says what we do with it here.
 - **Hugging Face dataset cards** are the dataset's `README.md`, with YAML metadata at the top
   (license, language, size, task) and prose sections. The docs recommend including
   "potential biases within the dataset": <https://huggingface.co/docs/hub/datasets-cards>
-- **Here:** write a short card for the final collection covering:
+- **Here:** `data/DATASET.md` is the card for this collection. It covers:
   - the source: 8 NBE directive PDFs, with links in `data/sources.csv`;
   - how the text was split (the `src/corpus.py` docstring);
   - what was kept on purpose: OCR noise, boilerplate, blank forms;

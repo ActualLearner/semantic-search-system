@@ -41,7 +41,7 @@ def main():
     if args.query:
         show(args.query, shown, articles, args.k)
         return
-    while True:  # the semantic index takes ~20 s to build, so build it once and reuse it
+    while True:  # loading takes ~40 s (~20 s of it is building MiniLM's index), so do it once
         try:
             query = input("\nquestion> ").strip()
         except (EOFError, KeyboardInterrupt):
