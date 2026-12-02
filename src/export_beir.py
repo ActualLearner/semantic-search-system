@@ -9,8 +9,8 @@ BEIR format (https://github.com/beir-cellar/beir/wiki/Load-your-custom-dataset):
 
 `title` is the directive and the article heading ("FXD/01/2024 FOREIGN EXCHANGE: CASH
 LIMITS"); `text` is the section's own text, exactly as in data/articles.jsonl. BEIR
-models usually index title + text together, so this export is the "with headers" view;
-our own evaluate.py indexes `text` only.
+models usually index title + text together, so they see the headers, like the "with
+headers" systems of table 2 (dataset.text_with_header). Table 1 indexes `text` only.
 
 Only the labelled questions are exported (every one has at least one relevant section).
 The out-of-scope questions stay in data/out_of_scope.jsonl: they have no qrels, so BEIR

@@ -149,8 +149,8 @@ The BEIR export (https://github.com/beir-cellar/beir/wiki/Load-your-custom-datas
 - **`queries.jsonl`:** `_id`, `text`. Only the 40 labelled questions are included.
 - **`qrels/test.tsv`:** `query-id`, `corpus-id`, `score` (always 1), with a header row.
 
-Tools that index title + text therefore see the headers, unlike this project's own
-evaluation, which indexes `text` only.
+Tools that index title + text therefore see the headers, like the "with headers" systems
+of this project's table 2. Table 1 indexes `text` only.
 
 ## Known limitations
 

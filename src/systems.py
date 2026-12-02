@@ -10,6 +10,9 @@ from src.keyword_search import KeywordSearch
 from src.rerank import DEPTH, RerankedSearch
 from src.semantic_search import SemanticSearch
 
+RERANKED = "MiniLM + reranker (with headers)"  # the improvement
+RERANKED_CONTROL = "MiniLM + reranker (section only)"  # the same, without the header
+
 
 def table1(articles):
     """(system, the texts it reads) pairs, not fitted yet."""
@@ -26,13 +29,13 @@ def table2(articles, depth=DEPTH):
     return [
         (tfidf, sections),
         (minilm, sections),
-        # Idea 1: put the header into the text the systems index.
+        # The header written into the text each system indexes.
         (KeywordSearch(name="TF-IDF (with headers)"), with_headers),
         (SemanticSearch(name="MiniLM (with headers)"), with_headers),
-        # Idea 2: MiniLM's shortlist, re-ordered by a cross-encoder. The first one reads the
-        # section only (a control), the second reads it with its header (the improvement).
-        (RerankedSearch(minilm, "MiniLM + reranker (section only)", depth), sections),
-        (RerankedSearch(minilm, "MiniLM + reranker (with headers)", depth), with_headers),
-        # The training's suggestion: merge the TF-IDF and MiniLM rankings.
+        # MiniLM's shortlist, re-ordered by a cross-encoder that reads either the section
+        # only (the control) or the section with its header (the improvement).
+        (RerankedSearch(minilm, RERANKED_CONTROL, depth), sections),
+        (RerankedSearch(minilm, RERANKED, depth), with_headers),
+        # Hybrid search: the TF-IDF and MiniLM rankings merged.
         (HybridSearch([tfidf, minilm]), sections),
     ]

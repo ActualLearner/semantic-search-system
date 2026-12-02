@@ -26,7 +26,8 @@ def load_queries():
 
 
 def document_text(article):
-    """The text both systems index for one document in table 1: the section's own words only."""
+    """A section's own words only. TF-IDF and MiniLM index this in table 1, and in table 2
+    MiniLM still builds the reranker's shortlist from it."""
     return article["text"]
 
 

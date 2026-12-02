@@ -1,7 +1,7 @@
 """Hit Rate@k and MRR@k, as defined in the task, and a check of whether a difference is luck.
 
 hit and reciprocal_rank take the ranked article ids a system returned and the set of
-correct ids (labelled before any system was run).
+correct ids for the question (its labels in data/queries.jsonl).
 """
 import math
 

@@ -1,4 +1,5 @@
-"""The improvement: MiniLM makes a shortlist, then a cross-encoder re-reads it and re-orders it.
+"""Re-ranking (the improvement in table 2): MiniLM makes a shortlist, then a cross-encoder
+re-reads it and re-orders it.
 
 Two stages (the "retrieve, then re-rank" pattern from the sentence-transformers docs):
 
@@ -10,8 +11,11 @@ Two stages (the "retrieve, then re-rank" pattern from the sentence-transformers 
    once. It is slower: one transformer run per (question, section) pair, 20 per question.
    That's why it only reads the shortlist, never all 643 sections.
 
-Why 20: MiniLM's top 20 holds a correct section for 39 of the 40 questions (its top 10
-for 37), so the reranker has a correct section in front of it almost every time.
+Why 20: the reranker can only re-order what is in the shortlist. MiniLM's top 20 holds a
+correct section for 39 of the 40 questions, its top 10 for 37 (`python evaluate.py
+--shortlist` measures this), so the reranker has a correct section in front of it almost
+every time. Shortlists of 10 and 30 are compared in results/table2_depth10.md and
+table2_depth30.md.
 
 The reranker can read the section alone, or the section with its header
 (dataset.text_with_header). Table 2 runs both.

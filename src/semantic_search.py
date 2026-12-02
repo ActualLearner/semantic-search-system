@@ -1,6 +1,6 @@
 """System B: semantic search with the pretrained model all-MiniLM-L6-v2.
 
-The library (sentence-transformers) runs the transformer, the one part we don't write
+The library (sentence-transformers) runs the transformer, the part we don't write
 ourselves: it splits a text into word pieces ("exporters" -> "export", "##ers"), cuts it
 after 256 pieces, and passes the pieces through MiniLM's 6 layers. That gives one vector
 of 384 numbers per word piece.

@@ -1,7 +1,8 @@
 """Hybrid search: merge the TF-IDF and MiniLM rankings with reciprocal rank fusion (RRF).
 
-The training suggested hybrid search because the two systems fail in opposite ways:
-TF-IDF misses different wordings, MiniLM can miss exact rare terms. Each section gets
+The idea: the two systems fail in opposite ways. TF-IDF misses different wordings of
+the same thing; MiniLM can miss exact rare terms such as IDs. Merging their rankings
+should keep the strengths of both. Each section gets
 
     RRF score = 1 / (60 + its rank in TF-IDF) + 1 / (60 + its rank in MiniLM)
 
