@@ -217,33 +217,6 @@ REPORT.md, REPORT.pdf   the short report
 
 Details are in `data/DATASET.md`.
 
-## Where is…?
-
-| Question | Answer |
-|---|---|
-| The short report? | `REPORT.md`, or `REPORT.pdf` |
-| How is TF-IDF computed? | `src/keyword_search.py`: `KeywordSearch.fit` (idf), `tfidf` (tf × idf, stored as {word: weight}) |
-| How does semantic search work? | `src/semantic_search.py`: `SemanticSearch.embed` (MiniLM's word-piece vectors, averaged by `average`) |
-| How does the improvement work? | `src/rerank.py`: `RerankedSearch.search` (MiniLM's top 20, re-scored by a cross-encoder); the header is `src/dataset.py: text_with_header` |
-| How does hybrid search work? | `src/hybrid.py`: `HybridSearch.scores` (reciprocal rank fusion) |
-| Which systems does each table compare? | `src/systems.py`: `table1`, `table2` |
-| How is similarity computed? | `src/similarity.py`: `dot`, `length`, `cosine_similarity` (shared by both systems) |
-| How are the top 3 picked? | `src/similarity.py`: `top_k` (shared by both systems) |
-| How are Hit Rate@3 and MRR@3 computed? | `src/metrics.py`: `hit`, `reciprocal_rank`, `summarize` |
-| Is a difference real or luck? | `src/metrics.py`: `sign_test`; used by `evaluate.py: changes` |
-| What text does each system search? | `src/dataset.py`: `document_text` (the section only), `text_with_header` (with its heading, table 2) |
-| How were the directives split into sections? | `src/corpus.py` (the design choices are in its docstring) |
-| Which directives, from where? | `data/sources.csv` (PDF links); the extracted text is in `data/text/` |
-| The questions and their correct sections? | `data/queries.jsonl` (unanswerable ones: `data/out_of_scope.jsonl`) |
-| What counts as a correct section? | `data/GUIDELINES.md` |
-| How were missed answers found? | `src/pool.py`, `data/notes/pooling_log.md`, passes 1 and 2 (labels before pooling: `data/notes/labels_before_pooling.jsonl`) |
-| What is the dataset, and its limits? | `data/DATASET.md` |
-| What did each system return for each question? | `results/per_query_table1.md`, `results/per_query_table2.md` |
-| Did the improvement help? | `results/table2.md`, `REPORT.md` section 6 |
-| Why a re-ranker shortlist of 20? | `results/shortlist.md` (MiniLM's top 20 holds a correct section for 39 of 40 questions), `results/table2_depth10.md`, `results/table2_depth30.md` |
-| Why did it fail? | `results/failures.md` |
-| How is the code tested? | `.venv/bin/python -m tests` runs them all: `tests/test_keyword_search.py` (TF-IDF vs scikit-learn), `tests/test_similarity.py` (hand-worked examples), `tests/test_semantic_search.py` (averaging vs the library), `tests/test_rerank.py` (re-ranking vs the library), `tests/test_hybrid.py` and `tests/test_metrics.py` (hand-worked examples) |
-
 ## License
 
 The code, questions and labels are under the MIT license (`LICENSE`). The directive
