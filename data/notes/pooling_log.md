@@ -1,6 +1,8 @@
 # Pooling log
 
-One pooling pass, run after the labels were written by reading the directives.
+Two pooling passes, both run after the labels were written by reading the directives:
+- **Pass 1** (below): TF-IDF's and MiniLM's top 5, before table 1.
+- **Pass 2** (at the end): the new systems of table 2, top 3, before table 2 was scored.
 
 ## How
 
@@ -46,6 +48,7 @@ The other 15 n15 labels each state an approval requirement: the NBE approval dut
 
 ## Known inconsistency
 
+- Pass 2: FXD/01/2024:21.3-21.3.3 (SEZ exporters keep 100%) was added to q02 because a table-2 system surfaced it there. No system surfaced it for q09, q02's paraphrase pair, so q09 does not have it. Same rule as the 7.4 case below.
 - SMIB/4/2026:7.4 (training per standardized product) was added to o05 because the pool surfaced it there. It was not surfaced for n05, so n05 does not have it. The guidelines allow no other changes after system output has been seen, so it was left as is.
 
 ## Every judgement
@@ -610,3 +613,315 @@ The other 15 n15 labels each state an approval requirement: the NBE approval dut
 | SBB/88/2024:2.10-2.11 | MiniLM #5 | 0 | Related-party definition (mentions board members). |
 
 No unlabelled candidates (every top-5 section was already labelled): n15.
+
+# Pass 2: the table-2 systems
+
+## Why
+
+Table 2 adds five systems (headers in TF-IDF and in MiniLM, two rerankers, hybrid RRF). They put sections in their top 3 that pass 1 never looked at, because pass 1 only judged TF-IDF's and MiniLM's top 5. An unjudged section counts as wrong, so without this pass a new system could lose points for a correct answer nobody had read.
+
+## How
+
+- `python -m src.pool --table2` ran the five new systems on all 47 questions and listed every section in any of their top 3 that pass 1 had not judged (the blind labels plus TF-IDF's and MiniLM's top 5). Worksheet: `data/notes/pool_candidates_table2.md`.
+- Each pair was judged by reading it, with the same rule and the same strictness as pass 1. The judge saw which system found each section (as in pass 1) but not the scores.
+- Depth 3, because Hit Rate@3 and MRR@3 only look at the top 3.
+- The two baseline systems can't be affected: every new pair lies outside their top 5, so table 1 is unchanged.
+
+## Totals
+
+| | Count |
+|---|---|
+| (question, section) pairs judged | 91 |
+| judged relevant, added | 1 |
+| judged not relevant | 90 |
+| labels before -> after | 192 -> 193 |
+| out-of-scope questions moved in | 0 |
+
+## Added
+
+| Question | Section | Found by | Reason |
+|---|---|---|---|
+| q02 | FXD/01/2024:21.3-21.3.3 | MiniLM + reranker (section only) #3 | A retention rule of its own: exporters in Special Economic Zones are exempt from article 6 and keep 100% of their FX earnings (an exception with a number). |
+
+## Every judgement
+
+### q01: cash withdrawal limit for individuals
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FIS/03/2020:4.1 | MiniLM (with headers) #3 | 0 | Policies to encourage non-cash payment; no limit. |
+| FIS/03/2020:4.4 | MiniLM + reranker (with headers) #3 | 0 | How withdrawals are added up across branches and accounts; does not state the limit (like 4.3 and 5.1 in pass 1). |
+
+### q02: FXD/01/2024 retention of export earnings
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FXD/01/2024:21.3-21.3.3 | MiniLM + reranker (section only) #3 | 1 | A retention rule of its own: exporters in Special Economic Zones are exempt from article 6 and keep 100% of their FX earnings (an exception with a number). |
+
+### q03: large exposure limit of a bank
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/87/2024:6.3 | TF-IDF (with headers) #2 | 0 | Cash collateral may be deducted when computing exposure value; not the limit. |
+| SBB/87/2024:4.2 | TF-IDF (with headers) #3, MiniLM (with headers) #3 | 0 | What a bank must do after a breach; does not state the limit. |
+
+### q04: related party transaction board approval
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/88/2024:10.7 | TF-IDF (with headers) #3 | 0 | Exceptions are reported to board committees; not approval of transactions. |
+| SBB/88/2024:10.1 | MiniLM (with headers) #3 | 0 | Heading line only ("A bank shall have policies and procedures to:"). |
+| SBB/88/2024:8.4 | MiniLM + reranker (section only) #3 | 0 | Internal audit reviews and reports; not board approval. |
+| SBB/88/2024:10.8 | MiniLM + reranker (with headers) #3 | 0 | Risk function monitors and reports; not board approval. |
+
+### q05: net open position limit
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/96/2025:2.11-2.15 | MiniLM + reranker (section only) #3, MiniLM + reranker (with headers) #2 | 0 | Definitions only; the question asks for the limit, not what the term means. |
+
+### q06: minimum interest rate on saving deposits
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| NBE/INT/13/2026:3.5 | MiniLM (with headers) #3 | 0 | Board-set rates must be non-discriminatory; says nothing about a minimum. |
+| NBE/INT/13/2026:A2:p2 | MiniLM + reranker (section only) #3 | 0 | Blank deposit-rate report form (boilerplate). |
+
+### q07: foreign currency account for non-resident Ethiopians
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FXD/01/2024:22.7.2-22.7.4 | MiniLM + reranker (section only) #2 | 0 | Cash carried in on entry must be deposited within 90 days; a travel-cash rule, not the account's rules (article 14, labelled). |
+
+### q08: how much money can i take out of the bank in one day
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FIS/03/2020:4.4 | MiniLM (with headers) #3, MiniLM + reranker (with headers) #3, Hybrid (RRF) #1 | 0 | How withdrawals are added up; does not state the limit. |
+| SBB/88/2024:4.1 | Hybrid (RRF) #2 | 0 | Related-party lending limit; other topic. |
+
+### q09: my company exports coffee, how much of the dollars do we get to keep
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FXD/01/2024:A1:1.6#1 | MiniLM + reranker (section only) #2, MiniLM + reranker (with headers) #2 | 0 | Small export items and souvenirs; nothing on retention. |
+| FXD/01/2024:7.1-7.1.4 | Hybrid (RRF) #3 | 0 | Export permits and repatriation duty; does not say how much an exporter keeps. |
+
+### q10: can a bank give a big loan to one of its own board members
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/88/2024:2.10-2.11 | MiniLM (with headers) #3 | 0 | Definition only; q10 asks whether the loan is allowed, not who counts (q20 does, and has it). |
+| SBB/90/2024:5.5 | MiniLM + reranker (section only) #2 | 0 | Cross-default of a borrower's loans. |
+| SBB/90/2024:4.3-4.3.1 | MiniLM + reranker (section only) #3, MiniLM + reranker (with headers) #3 | 0 | Board review of the loan book; nothing on insider loans. |
+
+### q12: whats the lowest interest the bank has to pay on my savings
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| NBE/INT/13/2026:A2:p2 | MiniLM (with headers) #3, MiniLM + reranker (with headers) #3 | 0 | Blank deposit-rate report form (boilerplate). |
+
+### q13: how much foreign cash can i carry when i fly out of ethiopia
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FXD/01/2024:22.6 | MiniLM (with headers) #2, MiniLM + reranker (with headers) #1 | 0 | Birr holding limit for travellers, not foreign cash (left out on purpose when article 22 was labelled). |
+
+### q14: my brother lives in the US, can he open a dollar account here
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FXD/01/2024:21.2.3 | MiniLM + reranker (section only) #2, MiniLM + reranker (with headers) #1 | 0 | FCY accounts for foreign employees of industrial parks, not a non-resident Ethiopian. |
+
+### q15: can i buy dollars from the bank to pay school fees abroad
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FXD/01/2024:17.1 | MiniLM + reranker (section only) #2, MiniLM + reranker (with headers) #2 | 0 | External loan approval. |
+| FXD/01/2024:4.1-4.1.5 | MiniLM + reranker (section only) #3 | 0 | General role of banks in the FX market. |
+| FXD/01/2024:22.2 | Hybrid (RRF) #3 | 0 | Banks selling cash notes to NBE. |
+
+### q16: exposure limits
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/96/2025:6.1-6.1.1 | TF-IDF (with headers) #2 | 0 | How single-currency exposure is measured; not a limit. |
+| SBB/96/2025:4.3 | TF-IDF (with headers) #3 | 0 | "Comply with the overall prudential limit"; no limit of its own (5.1, labelled, has it). |
+| SBB/87/2024:4.2 | MiniLM (with headers) #3 | 0 | What a bank must do after a breach; not a limit (the parallel SBB/88/2024:4.3 is not labelled either). |
+| SBB/87/2024:9.1 | MiniLM + reranker (section only) #3 | 0 | Board policy contents (as for n13 in pass 1). |
+
+### q18: foreign currency position reporting to NBE
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FXD/01/2024:part5 | MiniLM + reranker (section only) #3 | 0 | Lists FCY account types; nothing on position reporting. |
+| SBB/96/2025:2.6-2.10 | Hybrid (RRF) #3 | 0 | Definitions only. |
+
+### q19: penalty for exceeding the limit
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/96/2025:12.2 | MiniLM (with headers) #3 | 0 | Fine for late reporting, not for exceeding a limit. |
+
+### q20: who counts as a related party
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/88/2024:11.1 | TF-IDF (with headers) #3 | 0 | Monthly reporting of related-party exposures; not who counts. |
+
+### q21: are loan interest rates set by nbe or by the banks
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FXD/01/2024:5.3 | MiniLM + reranker (section only) #3 | 0 | Exchange rates, not loan interest rates. |
+
+### q23: franco valuta imports
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FXD/01/2024:A1:1.6#3 | MiniLM + reranker (section only) #3, MiniLM + reranker (with headers) #3 | 0 | Export samples and re-exports; not franco valuta imports. |
+
+### q24: withdrawal limit for companies vs individuals
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FIS/03/2020:4.1 | MiniLM (with headers) #3 | 0 | Policies to encourage non-cash payment; no limit. |
+| FIS/03/2020:4.4 | MiniLM + reranker (with headers) #3 | 0 | How withdrawals are added up; does not state either limit. |
+
+### n01: minimum provision for loans classified as doubtful
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/90/2024:7.4 | MiniLM (with headers) #3 | 0 | Banks may be required to hold more than the minimums; gives no rate for doubtful loans (7.3, labelled, does). |
+| SBB/90/2024:6.1.4 | MiniLM + reranker (section only) #2, MiniLM + reranker (with headers) #2 | 0 | What counts as doubtful, not the provision for it. |
+
+### n02: im 3 months behind on my car loan, does the bank count it as a bad loan now
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/90/2024:5.5 | MiniLM + reranker (section only) #2, Hybrid (RRF) #3 | 0 | Cross-default of a borrower's loans. |
+| SBB/90/2024:2.27.5-2.28 | MiniLM + reranker (section only) #3 | 0 | Its 90-day rule is for overdrafts and loans without a repayment schedule; a car loan has one (2.27.3, labelled, covers it). |
+| SBB/90/2024:6.1.4 | MiniLM + reranker (with headers) #2 | 0 | Doubtful starts at 180 days; does not cover 3 months (as 6.1.5 in pass 1). |
+| SBB/90/2024:5.3 | MiniLM + reranker (with headers) #3 | 0 | When a bad loan can become performing again; not the question. |
+| SBB/87/2024:4.3 | Hybrid (RRF) #2 | 0 | NBE may prohibit lending; other topic. |
+
+### n03: can a restructured loan go back to performing
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/90/2024:5.4 | MiniLM + reranker (section only) #2, MiniLM + reranker (with headers) #2 | 0 | Reporting of restructured and restored loans; the conditions are in 5.3 (labelled). |
+
+### n04: can collateral be deducted from the exposure amount
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/90/2024:9.1 | TF-IDF (with headers) #2 | 0 | Evaluate collateral status; not whether it can be deducted (as in pass 1 for n01). |
+| SBB/90/2024:6.1.6 | MiniLM (with headers) #3 | 0 | "Unlikely to pay" classification. |
+
+### n06: i have a small shop in my village, can i sell insurence for an insurance company
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SMIB/4/2026:S2:p5 | MiniLM (with headers) #2 | 0 | Blank register form (boilerplate). |
+| FXD/01/2024:A2:1.4.1#2 | MiniLM + reranker (with headers) #2 | 0 | Import documents (insurance certificate); other topic. |
+
+### n07: the agent took my premium money but the insurer says it never recieved it
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SMIB/4/2026:15.4 | MiniLM (with headers) #3 | 0 | The insurer's right to recover from its agent; the customer's answer (the insurer is liable) is 15.3, labelled. |
+
+### n08: tied agent rule, can one agent work for more than one insurer
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SMIB/4/2026:17.3 | MiniLM (with headers) #1 | 0 | Pointer listing which articles apply to insurance agents; nothing on serving several insurers. |
+| SMIB/4/2026:17.4 | MiniLM (with headers) #2 | 0 | Same as 17.3, for brokers. |
+| SMIB/4/2026:8.3 | MiniLM + reranker (section only) #3 | 0 | No services outside the agency agreement; not the single-insurer rule. |
+| SMIB/4/2026:6.1 | Hybrid (RRF) #3 | 0 | Services limited to licence categories and the agreement; not the single-insurer rule (6.2, labelled). |
+
+### n09: need to pay for a house in cash, can the bank let me withdraw more than the limit
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FIS/03/2020:4.4 | TF-IDF (with headers) #3, MiniLM + reranker (with headers) #2 | 0 | How withdrawals are added up; not the exception process (5.x, labelled). |
+
+### n11: can bank employees get loans cheaper than regular customers
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/90/2024:2.16-2.20 | MiniLM (with headers) #2 | 0 | Definitions only, other terms. |
+| SBB/90/2024:2-2.4 | MiniLM + reranker (with headers) #3 | 0 | Definitions only, other terms. |
+
+### n12: interest on fx deposits
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| NBE/INT/13/2026:3.2 | TF-IDF (with headers) #2 | 0 | Saving rates in general; nothing on foreign-currency deposits (FXD 14.3, labelled, covers them). |
+| NBE/INT/13/2026:3.3 | TF-IDF (with headers) #3 | 0 | Time deposit rates in general; same as 3.2. |
+| FXD/01/2024:A5:2.2 | MiniLM (with headers) #1 | 0 | Forex bureau licence capital; the deposit mentioned is a security deposit. |
+| FXD/01/2024:A5:2.3 | MiniLM (with headers) #2, MiniLM + reranker (with headers) #2 | 0 | Release of a forex bureau's security deposit. |
+| FXD/01/2024:22.2 | MiniLM (with headers) #3 | 0 | Banks selling cash notes to NBE. |
+| FXD/01/2024:6.4 | MiniLM + reranker (section only) #1 | 0 | Retention account balances must be sold within 30 days; nothing on interest. |
+| FXD/01/2024:23.1 | MiniLM + reranker (section only) #2 | 0 | List of FX reports. |
+| FXD/01/2024:10.1 | MiniLM + reranker (section only) #3, Hybrid (RRF) #2 | 0 | Forex bureau authorization. |
+| FXD/01/2024:14.7 | MiniLM + reranker (with headers) #3 | 0 | The FCY deposit can serve as loan collateral; nothing on interest. |
+
+### n13: which exposures are exempt from the large exposure limit
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/87/2024:6.1 | TF-IDF (with headers) #1, MiniLM (with headers) #1 | 0 | How exposure value is measured. |
+| SBB/87/2024:9.2 | TF-IDF (with headers) #3, MiniLM (with headers) #3 | 0 | Banks must monitor excluded exposures; points to article 5 without saying which they are. |
+| SBB/87/2024:4.1 | MiniLM (with headers) #2 | 0 | The limit itself, not what is exempt from it. |
+| SBB/87/2024:9.3 | MiniLM + reranker (section only) #2 | 0 | Internal limits; not exemptions. |
+
+### o02: minimum paid up capital to open a new bank
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/96/2025:2.16-2.21 | MiniLM (with headers) #1 | 0 | Definitions only; nothing on bank capital to open a bank. |
+
+### o03: how do i complain if my bank charges me hidden fees
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SMIB/4/2026:11.1 | TF-IDF (with headers) #3 | 0 | How insurers pay their agents. |
+| SBB/96/2025:12.4 | MiniLM (with headers) #1 | 0 | Fines for misreporting FX positions. |
+| SBB/88/2024:10.1 | MiniLM (with headers) #3 | 0 | Heading line only. |
+| FXD/01/2024:11.7 | MiniLM + reranker (section only) #3, MiniLM + reranker (with headers) #3, Hybrid (RRF) #2 | 0 | Remittance providers must disclose their fees; says nothing about complaining to a bank. |
+| FXD/01/2024:12.3.3#2 | Hybrid (RRF) #3 | 0 | Banks must tell travellers the card fees; not a complaint route. |
+
+### o04: what happens to money in an account nobody touched for years
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FXD/01/2024:15.2 | MiniLM (with headers) #3 | 0 | Retention account rights; nothing on dormant accounts. |
+| SBB/90/2024:6.1.4 | MiniLM + reranker (with headers) #3 | 0 | Doubtful loans; other topic. |
+| SBB/88/2024:15 | Hybrid (RRF) #3 | 0 | Transition period for related-party limits. |
+
+### o06: provisioning rules for microfinance loans
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SBB/90/2024:F2:p2 | TF-IDF (with headers) #2, Hybrid (RRF) #3 | 0 | Blank form, and a bank-only rule: microfinance institutions are not covered. |
+| SBB/90/2024:7.1 | TF-IDF (with headers) #3, MiniLM + reranker (with headers) #3 | 0 | Bank-only provisioning rule; microfinance institutions are not covered. |
+| SBB/90/2024:7.4 | MiniLM (with headers) #3 | 0 | Bank-only provisioning rule. |
+| SBB/90/2024:7.6 | MiniLM + reranker (section only) #2 | 0 | Bank-only provisioning rule. |
+| SBB/90/2024:4.5 | MiniLM + reranker (with headers) #2 | 0 | Bank loan review duties. |
+
+### o07: how do i get licensed as an insurance broker
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| SMIB/4/2026:17.4 | MiniLM (with headers) #1 | 0 | Which articles apply to brokers already licensed; not how to get licensed. |
+| SMIB/4/2026:17.5 | MiniLM + reranker (section only) #3, MiniLM + reranker (with headers) #3 | 0 | Licensed brokers collecting premiums; not how to get licensed. |
+
+### o08: how many independent directors does a bank board need
+
+| Section | Found by | Label | Reason |
+|---|---|---|---|
+| FXD/01/2024:A5:1.2 | TF-IDF (with headers) #3 | 0 | Naming of independent forex bureaus; "independent" in another sense. |
+| SBB/87/2024:2.10-2.14 | MiniLM (with headers) #3 | 0 | Definitions only; nothing on board composition. |
+| SBB/90/2024:4.3-4.3.1 | MiniLM + reranker (section only) #1, MiniLM + reranker (with headers) #1 | 0 | Board's loan review duty; nothing on board composition. |
+| SBB/90/2024:4.4 | MiniLM + reranker (with headers) #3 | 0 | Board's record keeping; nothing on board composition. |

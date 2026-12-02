@@ -35,7 +35,7 @@ has 66 words, the mean is 82, and the maximum is 267. 640 of the 643 are 200 wor
 
 | Directive | Topic | Documents | Boilerplate | Labels pointing here | Questions with a label here |
 |---|---|---|---|---|---|
-| FXD/01/2024 Foreign Exchange | Foreign exchange | 278 | 6 | 66 | 10 |
+| FXD/01/2024 Foreign Exchange | Foreign exchange | 278 | 6 | 67 | 10 |
 | NBE/INT/13/2026 Interest Rates (As Amended) | Interest rates | 26 | 8 | 10 | 3 |
 | FIS/03/2020 Cash Withdrawal Limit | Transaction limits | 21 | 5 | 7 | 5 |
 | SBB/87/2024 Large Exposures | Banking supervision | 38 | 5 | 22 | 6 |
@@ -43,7 +43,7 @@ has 66 words, the mean is 82, and the maximum is 267. 640 of the 643 are 200 wor
 | SBB/96/2025 FX Exposure Limits of Banks | Banking supervision | 42 | 6 | 20 | 5 |
 | SBB/90/2024 Asset Classification and Provisioning | Banking supervision | 108 | 14 | 16 | 4 |
 | SMIB/4/2026 Licensing and Supervision of Microinsurance Agents | Microinsurance | 85 | 12 | 35 | 5 |
-| **Total** | | **643** | **61 (9%)** | **192** | |
+| **Total** | | **643** | **61 (9%)** | **193** | |
 
 - **Boilerplate** means the preamble, the Short Title, Effective Date and Repeal sections, and
   blank report forms. These carry no rules but are kept, as in a real index. The
@@ -58,12 +58,13 @@ has 66 words, the mean is 82, and the maximum is 267. 640 of the 643 are 200 wor
 | technical | jargon or wording that fits several directives ("exposure limits") | 14 | 1 / 4.5 / 13 |
 | **all** | | **40** | **1 / 4 / 15** (mean 4.8) |
 
-- **Labels:** 192 relevant (question, section) pairs, covering 139 distinct sections.
+- **Labels:** 193 relevant (question, section) pairs, covering 140 distinct sections.
   Three questions have relevant sections in more than one directive (q16, q19, n04).
 - **Paired questions:** several questions come as an exact/paraphrase pair of the same
-  need (q01/q08, q02/q09, q03/q11, q06/q12, q07/q14), and each pair's labels match. The
-  one exception is q14 ("my brother lives in the US..."). It asks whether a particular
-  person qualifies, so it also has the definition of "non-resident Ethiopian".
+  need (q01/q08, q02/q09, q03/q11, q06/q12, q07/q14), and each pair's labels match, with
+  two exceptions. q02 has one more section than q09, added in pooling pass 2 (see
+  `data/notes/pooling_log.md`). And q14 ("my brother lives in the US...") asks whether a
+  particular person qualifies, so it also has the definition of "non-resident Ethiopian".
 
 ## Collection process
 
@@ -124,6 +125,12 @@ not include the directive title or article heading; those are separate fields.
     repayment-approval sections and a pure pointer).
   - The result is 192 labels.
   - No out-of-scope question had a relevant section in either system's top 5.
+- **Pooling pass 2** (`python -m src.pool --table2`), before table 2 was scored:
+  - The five new systems of table 2 were run on all 47 questions. Every section in their
+    top 3 that pass 1 had not judged (91 pairs) was judged by reading it.
+  - 1 was added (q02: FXD/01/2024:21.3, exporters in Special Economic Zones keep 100%),
+    90 rejected. The result is 193 labels. Table 1 can't change: every new pair lies
+    outside TF-IDF's and MiniLM's top 5.
 
 ## Files and format
 
@@ -151,8 +158,9 @@ evaluation, which indexes `text` only.
   pool, so there is no inter-annotator agreement figure. Borderline calls are explained in
   `data/notes/pooling_log.md`.
 - **Small question set.** With 40 questions, one question moves Hit Rate by 2.5 points.
-- **Shallow pool.** The pool came from the same two systems being compared, at depth 5.
-  Sections that neither system ranks highly were judged only in the blind pass.
+- **Shallow pool.** Pass 1 came from the two systems being compared, at depth 5, and
+  pass 2 from the table-2 systems at depth 3. Sections that no system ranks highly were
+  judged only in the blind pass.
 - **OCR noise** in FIS/03/2020, and smaller extraction errors elsewhere. The directives'
   own numbering slips are kept as printed, for example FXD/01/2024 Annex Two has no 1.8.
 - **Scanned directives excluded.** Directives that appear to be scanned page images were

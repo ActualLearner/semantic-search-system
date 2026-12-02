@@ -1,5 +1,5 @@
 {"id": "q01", "query": "cash withdrawal limit for individuals", "type": "exact", "relevant": ["FIS/03/2020:4.2"]}
-{"id": "q02", "query": "FXD/01/2024 retention of export earnings", "type": "exact", "relevant": ["FXD/01/2024:15.1", "FXD/01/2024:15.2", "FXD/01/2024:6.2", "FXD/01/2024:6.3", "FXD/01/2024:6.4", "FXD/01/2024:6.5", "FXD/01/2024:6.6", "FXD/01/2024:6.7"]}
+{"id": "q02", "query": "FXD/01/2024 retention of export earnings", "type": "exact", "relevant": ["FXD/01/2024:15.1", "FXD/01/2024:15.2", "FXD/01/2024:21.3-21.3.3", "FXD/01/2024:6.2", "FXD/01/2024:6.3", "FXD/01/2024:6.4", "FXD/01/2024:6.5", "FXD/01/2024:6.6", "FXD/01/2024:6.7"]}
 {"id": "q03", "query": "large exposure limit of a bank", "type": "exact", "relevant": ["SBB/87/2024:4.1"]}
 {"id": "q04", "query": "related party transaction board approval", "type": "exact", "relevant": ["SBB/88/2024:7.1", "SBB/88/2024:7.2"]}
 {"id": "q05", "query": "net open position limit", "type": "exact", "relevant": ["SBB/96/2025:5.1", "SBB/96/2025:5.2", "SBB/96/2025:5.3"]}
